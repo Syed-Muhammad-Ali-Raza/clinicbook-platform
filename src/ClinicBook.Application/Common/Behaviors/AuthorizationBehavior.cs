@@ -25,7 +25,7 @@ public sealed class AuthorizationBehavior<TRequest, TResponse> : IPipelineBehavi
     {
         if (request is not IAuthorizedRequest authorizedRequest)
         {
-            return next();
+            return next(cancellationToken);
         }
 
         if (!_currentUser.IsAuthenticated)
@@ -44,6 +44,6 @@ public sealed class AuthorizationBehavior<TRequest, TResponse> : IPipelineBehavi
         }
 
         // Policy-based checks can be added in later phases.
-        return next();
+        return next(cancellationToken);
     }
 }

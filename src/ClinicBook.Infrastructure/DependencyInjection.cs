@@ -1,10 +1,12 @@
 using System.Text;
 using ClinicBook.Application.Common.Interfaces;
+using ClinicBook.Application.Common.Options;
 using ClinicBook.Infrastructure.Auditing;
 using ClinicBook.Infrastructure.Caching;
 using ClinicBook.Infrastructure.Events;
 using ClinicBook.Infrastructure.Identity;
 using ClinicBook.Infrastructure.Persistence;
+using ClinicBook.Infrastructure.Persistence.Repositories;
 using ClinicBook.Infrastructure.Time;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Identity;
@@ -57,9 +59,16 @@ public static class DependencyInjection
 
         services.Configure<JwtOptions>(configuration.GetSection(JwtOptions.SectionName));
         services.Configure<AuthCookieOptions>(configuration.GetSection(AuthCookieOptions.SectionName));
+        services.AddOptions<SlotEngineOptions>()
+            .Bind(configuration.GetSection(SlotEngineOptions.SectionName))
+            .Validate(o => o.BufferMinutes >= 0 && o.BufferMinutes <= 240, "Booking:BufferMinutes must be between 0 and 240.")
+            .Validate(o => o.MinimumNoticeMinutes >= 0 && o.MinimumNoticeMinutes <= 10080, "Booking:MinimumNoticeMinutes must be between 0 and 10080.")
+            .Validate(o => o.MaximumAdvanceDays >= 1 && o.MaximumAdvanceDays <= 365, "Booking:MaximumAdvanceDays must be between 1 and 365.")
+            .ValidateOnStart();
 
         services.AddHttpContextAccessor();
         services.AddScoped<IUnitOfWork, UnitOfWork>();
+        services.AddScoped(typeof(IRepository<>), typeof(GenericRepository<>));
         services.AddScoped<IDomainEventDispatcher, DomainEventDispatcher>();
         services.AddSingleton<IClock, SystemClock>();
         services.AddScoped<ICurrentUser, CurrentUser>();

@@ -28,14 +28,14 @@ public sealed class TransactionBehavior<TRequest, TResponse> : IPipelineBehavior
     {
         if (request is not ITransactionalCommand)
         {
-            return await next().ConfigureAwait(false);
+            return await next(cancellationToken).ConfigureAwait(false);
         }
 
         var requestName = typeof(TRequest).Name;
         _logger.LogDebug("Beginning transaction for {RequestName}", requestName);
 
         // In Phase 1, SaveChanges is the commit boundary. Explicit DB transactions are added with EF Core in later phases.
-        var response = await next().ConfigureAwait(false);
+        var response = await next(cancellationToken).ConfigureAwait(false);
         await _unitOfWork.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
         _logger.LogDebug("Committed transaction for {RequestName}", requestName);
         return response;

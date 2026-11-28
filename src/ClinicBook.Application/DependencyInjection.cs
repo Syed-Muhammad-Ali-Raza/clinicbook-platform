@@ -1,5 +1,6 @@
 using System.Reflection;
 using ClinicBook.Application.Common.Behaviors;
+using ClinicBook.Application.Features.Schedules;
 using FluentValidation;
 using Microsoft.Extensions.DependencyInjection;
 
@@ -29,6 +30,7 @@ public static class DependencyInjection
         });
 
         services.AddValidatorsFromAssembly(assembly);
+        services.AddScoped<ISlotCacheInvalidator, SlotCacheInvalidator>();
 
         return services;
     }

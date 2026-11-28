@@ -26,7 +26,7 @@ public sealed class PerformanceBehavior<TRequest, TResponse> : IPipelineBehavior
     public async Task<TResponse> Handle(TRequest request, RequestHandlerDelegate<TResponse> next, CancellationToken cancellationToken)
     {
         var stopwatch = Stopwatch.StartNew();
-        var response = await next().ConfigureAwait(false);
+        var response = await next(cancellationToken).ConfigureAwait(false);
         stopwatch.Stop();
 
         var elapsed = stopwatch.ElapsedMilliseconds;

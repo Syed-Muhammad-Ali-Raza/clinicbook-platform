@@ -2,8 +2,10 @@ using ClinicBook.Infrastructure.Identity;
 using ClinicBook.Infrastructure.Persistence;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
+using Microsoft.Extensions.Caching.Distributed;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Hosting;
 
 namespace ClinicBook.Api.IntegrationTests;
@@ -41,6 +43,9 @@ public sealed class CustomWebApplicationFactory : WebApplicationFactory<Program>
 
         builder.ConfigureServices(services =>
         {
+            services.RemoveAll<IDistributedCache>();
+            services.AddDistributedMemoryCache();
+
             services.PostConfigure<JwtOptions>(options =>
             {
                 options.Issuer = "https://localhost:8080";

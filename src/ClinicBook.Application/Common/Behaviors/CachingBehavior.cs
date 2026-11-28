@@ -1,5 +1,6 @@
 #pragma warning disable CA1848
 using ClinicBook.Application.Common.Interfaces;
+using ClinicBook.Domain.Common;
 using MediatR;
 using Microsoft.Extensions.Logging;
 
@@ -30,7 +31,7 @@ public sealed class CachingBehavior<TRequest, TResponse> : IPipelineBehavior<TRe
     {
         if (request is not ICacheableQuery cacheableQuery)
         {
-            return await next().ConfigureAwait(false);
+            return await next(cancellationToken).ConfigureAwait(false);
         }
 
         var cacheKey = cacheableQuery.CacheKey;
@@ -41,7 +42,12 @@ public sealed class CachingBehavior<TRequest, TResponse> : IPipelineBehavior<TRe
             return cached;
         }
 
-        var response = await next().ConfigureAwait(false);
+        var response = await next(cancellationToken).ConfigureAwait(false);
+        if (response is Result { IsFailure: true })
+        {
+            return response;
+        }
+
         var duration = cacheableQuery.CacheDuration ?? DefaultDuration;
         await _cacheService.SetAsync(cacheKey, response, duration, cancellationToken).ConfigureAwait(false);
         _logger.LogDebug("Cached response for {CacheKey} ({Duration})", cacheKey, duration);

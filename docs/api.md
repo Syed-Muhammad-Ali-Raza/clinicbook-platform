@@ -57,10 +57,70 @@ Base: `/api/v1/auth`
 - **MFA**: `POST /mfa/enable` body `{ "code" }` returns `{ "recoveryCodes": [...] }` on success.
 - **Errors**: `400` validation, `401` unauthorized/invalid credentials or session, `403` CSRF/origin/forbidden, `409` conflict (e.g. email in use), `429` rate limited, `5xx` unexpected. Error responses use Problem Details and include `traceId`.
 
+## Provider and scheduling endpoints (Phase 3)
+
+### Clinics
+
+Base: `/api/v1/clinics`
+
+| Method | Path | Description | Auth |
+| --- | --- | --- | --- |
+| GET | `/` | List clinics (paged, optional `search`) | None |
+| GET | `/{id}` | Get clinic by id | None |
+| POST | `/` | Create clinic | Admin |
+| GET | `/{clinicId}/holidays` | List clinic holidays | None |
+| POST | `/{clinicId}/holidays` | Create holiday | Admin, ClinicManager |
+| DELETE | `/{clinicId}/holidays/{holidayId}` | Delete holiday | Admin, ClinicManager |
+
+### Specialties
+
+Base: `/api/v1/specialties`
+
+| Method | Path | Description | Auth |
+| --- | --- | --- | --- |
+| GET | `/` | List specialties | None |
+| POST | `/` | Create specialty | Admin, ClinicManager |
+
+### Providers
+
+Base: `/api/v1/providers`
+
+| Method | Path | Description | Auth |
+| --- | --- | --- | --- |
+| GET | `/` | List providers (paged; `search`, `clinicId`, `specialtyId`) | None |
+| GET | `/{id}` | Get provider details | None |
+| POST | `/` | Create provider | Admin, ClinicManager |
+| PUT | `/{id}` | Update provider | Admin, ClinicManager |
+| GET | `/{id}/schedule` | Get provider weekly schedule | None |
+| GET | `/{id}/slots?date=YYYY-MM-DD&serviceId={guid}&timeZone={iana}` | Get available slots (30s cached; `timeZone` optional) | None |
+| PUT | `/{id}/schedule` | Replace provider weekly schedule (with breaks) | Admin, ClinicManager, Doctor (own) |
+| GET | `/{id}/time-off` | List provider time off | Admin, ClinicManager, Doctor, Receptionist |
+| POST | `/{id}/time-off` | Create provider time off | Admin, ClinicManager, Doctor (own) |
+| DELETE | `/{id}/time-off/{timeOffId}` | Delete provider time off | Admin, ClinicManager, Doctor (own) |
+
+#### Provider availability
+
+`GET /api/v1/providers/{id}/slots`
+
+| Query parameter | Required | Description |
+| --- | --- | --- |
+| `date` | Yes | Requested date (`YYYY-MM-DD`) in the clinic's local calendar. |
+| `serviceId` | Yes | Service whose duration and provider/clinic scope determine slot length. |
+| `timeZone` | No | IANA/Windows time zone for `displayStart`/`displayEnd`; defaults to the clinic time zone. |
+
+Responses: `200` with `providerId`, `date`, `serviceId`, `timeZone`, and `slots[]`; `400` for invalid/out-of-range queries or a service not offered by the provider; `404` for an unknown/inactive provider or missing service/clinic. Availability is cached for 30 seconds and invalidated when schedules, breaks, time off, holidays, or services change.
+
+### Services
+
+Base: `/api/v1/services`
+
+| Method | Path | Description | Auth |
+| --- | --- | --- | --- |
+| GET | `/` | List services (paged; `clinicId`, `providerId`, `isActive`) | None |
+| POST | `/` | Create service | Admin, ClinicManager |
+
 ## Planned endpoint groups (upcoming phases)
 
-- **Providers:** search/list, details, availability slots
-- **Schedules:** manage provider schedules and time off
 - **Appointments:** hold, confirm, cancel, reschedule, list/detail
 - **Payments:** checkout, webhook, refunds
 - **Admin:** reports, audit logs, user/clinic management

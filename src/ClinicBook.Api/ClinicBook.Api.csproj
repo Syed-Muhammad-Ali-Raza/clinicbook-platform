@@ -2,7 +2,6 @@
   <PropertyGroup>
     <RootNamespace>ClinicBook.Api</RootNamespace>
     <AssemblyName>ClinicBook.Api</AssemblyName>
-    <InvariantGlobalization>true</InvariantGlobalization>
   </PropertyGroup>
 
   <ItemGroup>

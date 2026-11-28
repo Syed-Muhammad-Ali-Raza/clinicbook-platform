@@ -15,7 +15,7 @@ builder.Host.UseSerilog((context, services, configuration) => configuration
     .Enrich.WithMachineName()
     .Enrich.WithThreadId()
     .Enrich.WithCorrelationId()
-    .WriteTo.Console());
+    .WriteTo.Console(formatProvider: System.Globalization.CultureInfo.InvariantCulture));
 
 builder.Services.AddApplication();
 builder.Services.AddInfrastructure(builder.Configuration);

@@ -34,6 +34,33 @@ public sealed class AppDbContext : IdentityDbContext<ApplicationUser, Applicatio
     /// <summary>Audit log entries.</summary>
     public DbSet<AuditLog> AuditLogs => Set<AuditLog>();
 
+    /// <summary>Clinics.</summary>
+    public DbSet<Clinic> Clinics => Set<Clinic>();
+
+    /// <summary>Specialties.</summary>
+    public DbSet<Specialty> Specialties => Set<Specialty>();
+
+    /// <summary>Providers.</summary>
+    public DbSet<Provider> Providers => Set<Provider>();
+
+    /// <summary>Provider-specialty links.</summary>
+    public DbSet<ProviderSpecialty> ProviderSpecialties => Set<ProviderSpecialty>();
+
+    /// <summary>Services.</summary>
+    public DbSet<Service> Services => Set<Service>();
+
+    /// <summary>Working schedules.</summary>
+    public DbSet<WorkingSchedule> WorkingSchedules => Set<WorkingSchedule>();
+
+    /// <summary>Schedule breaks.</summary>
+    public DbSet<ScheduleBreak> ScheduleBreaks => Set<ScheduleBreak>();
+
+    /// <summary>Time off entries.</summary>
+    public DbSet<TimeOff> TimeOffs => Set<TimeOff>();
+
+    /// <summary>Clinic holidays.</summary>
+    public DbSet<Holiday> Holidays => Set<Holiday>();
+
     /// <inheritdoc />
     protected override void OnModelCreating(ModelBuilder builder)
     {

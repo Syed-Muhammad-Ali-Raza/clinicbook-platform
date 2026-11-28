@@ -20,5 +20,6 @@
     <PackageReference Include="Testcontainers" />
     <PackageReference Include="Testcontainers.PostgreSql" />
     <PackageReference Include="Testcontainers.Redis" />
+    <PackageReference Include="System.Text.Json" />
   </ItemGroup>
 </Project>
