@@ -191,9 +191,9 @@ public sealed class AuthService : IAuthService
         {
             await RevokeTokenFamilyAsync(storedToken.FamilyId, now, "Refresh token reuse detected", cancellationToken).ConfigureAwait(false);
             await _auditService.LogAsync("Auth.RefreshTokenReuse", "Denied", storedToken.UserId, "RefreshToken", storedToken.Id.ToString(), "Revoked token reused; family revoked", ipAddress, deviceInfo, null, cancellationToken).ConfigureAwait(false);
-#pragma warning disable CA1848
+#pragma warning disable CA1848, CA1873
             _logger.LogWarning("Refresh token reuse detected for family {FamilyId}", storedToken.FamilyId);
-#pragma warning restore CA1848
+#pragma warning restore CA1848, CA1873
             return Result<AuthResultDto>.Failure(Error.Unauthorized("Auth.RefreshReuse", "Session is no longer valid. Please sign in again."));
         }
 

@@ -41,7 +41,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Integration tests now always use an in-process distributed memory cache instead of attempting to connect to local Redis.
 - Integration tests now replace Redis slot locks with an in-process lock, so booking tests never depend on a local Redis server.
 - `Result` and `Result<T>` are JSON-serializable so cached query results can be deserialized correctly.
-- Staging/CD build failure caused by `CA1873` analyzer diagnostics in MediatR logging behaviors is suppressed with the existing analyzer pragmas.
+- Staging/CD build failure caused by `CA1873` analyzer diagnostics in logging calls is suppressed in MediatR behaviors, `LoggingEmailSender`, `DomainEventDispatcher`, and `AuthService`.
 - Cancelling a free appointment no longer instantiates Stripe or attempts a refund; the Stripe client is created lazily only when an API call is required.
 - Direct refund endpoint now rejects non-staff users instead of allowing any authenticated caller to refund a known payment id.
 - EF tooling is pinned to a .NET 8-compatible version and Npgsql is aligned with EF Core 9 to allow migration design-time generation.
