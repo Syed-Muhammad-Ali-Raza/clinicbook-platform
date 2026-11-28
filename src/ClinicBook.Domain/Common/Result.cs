@@ -1,3 +1,5 @@
+using System.Text.Json.Serialization;
+
 namespace ClinicBook.Domain.Common;
 
 /// <summary>
@@ -5,8 +7,9 @@ namespace ClinicBook.Domain.Common;
 /// </summary>
 public class Result
 {
-    /// <summary>Initializes a result.</summary>
-    protected Result(bool isSuccess, Error error)
+    /// <summary>Initializes a result. Public for framework serialization.</summary>
+    [JsonConstructor]
+    public Result(bool isSuccess, Error error)
     {
         if (isSuccess && error != Error.None)
         {
@@ -53,8 +56,9 @@ public class Result<TValue> : Result
 {
     private readonly TValue? _value;
 
-    /// <summary>Initializes a result with a value.</summary>
-    protected Result(bool isSuccess, TValue? value, Error error) : base(isSuccess, error)
+    /// <summary>Initializes a result with a value. Public for framework serialization.</summary>
+    [JsonConstructor]
+    public Result(bool isSuccess, TValue? value, Error error) : base(isSuccess, error)
     {
         _value = value;
     }

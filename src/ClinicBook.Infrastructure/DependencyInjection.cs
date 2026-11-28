@@ -3,8 +3,10 @@ using ClinicBook.Application.Common.Interfaces;
 using ClinicBook.Application.Common.Options;
 using ClinicBook.Infrastructure.Auditing;
 using ClinicBook.Infrastructure.Caching;
+using ClinicBook.Infrastructure.Concurrency;
 using ClinicBook.Infrastructure.Events;
 using ClinicBook.Infrastructure.Identity;
+using ClinicBook.Infrastructure.Payments;
 using ClinicBook.Infrastructure.Persistence;
 using ClinicBook.Infrastructure.Persistence.Repositories;
 using ClinicBook.Infrastructure.Time;
@@ -15,6 +17,7 @@ using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Options;
 using Microsoft.IdentityModel.Tokens;
+using StackExchange.Redis;
 
 namespace ClinicBook.Infrastructure;
 
@@ -64,6 +67,16 @@ public static class DependencyInjection
             .Validate(o => o.BufferMinutes >= 0 && o.BufferMinutes <= 240, "Booking:BufferMinutes must be between 0 and 240.")
             .Validate(o => o.MinimumNoticeMinutes >= 0 && o.MinimumNoticeMinutes <= 10080, "Booking:MinimumNoticeMinutes must be between 0 and 10080.")
             .Validate(o => o.MaximumAdvanceDays >= 1 && o.MaximumAdvanceDays <= 365, "Booking:MaximumAdvanceDays must be between 1 and 365.")
+            .Validate(o => o.HoldMinutes >= 1 && o.HoldMinutes <= 60, "Booking:HoldMinutes must be between 1 and 60.")
+            .Validate(o => o.CancellationWindowMinutes >= 0 && o.CancellationWindowMinutes <= 10080, "Booking:CancellationWindowMinutes must be between 0 and 10080.")
+            .Validate(o => o.MaxReschedules >= 0 && o.MaxReschedules <= 10, "Booking:MaxReschedules must be between 0 and 10.")
+            .Validate(o => o.FullRefundNoticeMinutes > o.NoRefundNoticeMinutes, "Booking:FullRefundNoticeMinutes must exceed Booking:NoRefundNoticeMinutes.")
+            .ValidateOnStart();
+
+        services.AddOptions<PaymentOptions>()
+            .Bind(configuration.GetSection(PaymentOptions.SectionName))
+            .Validate(o => useInMemoryDatabase || !string.IsNullOrWhiteSpace(o.SecretKey), "Stripe:SecretKey is required outside test environments.")
+            .Validate(o => useInMemoryDatabase || !string.IsNullOrWhiteSpace(o.WebhookSecret), "Stripe:WebhookSecret is required outside test environments.")
             .ValidateOnStart();
 
         services.AddHttpContextAccessor();
@@ -177,6 +190,22 @@ public static class DependencyInjection
         }
 
         services.AddSingleton<ICacheService, DistributedCacheService>();
+        services.AddScoped<IPaymentGateway, StripePaymentGateway>();
+
+        if (!string.IsNullOrWhiteSpace(redisConnection))
+        {
+            services.AddSingleton<IConnectionMultiplexer>(_ =>
+            {
+                var options = ConfigurationOptions.Parse(redisConnection);
+                options.AbortOnConnectFail = false;
+                return ConnectionMultiplexer.Connect(options);
+            });
+            services.AddSingleton<ISlotLock, RedisSlotLock>();
+        }
+        else
+        {
+            services.AddSingleton<ISlotLock, InMemorySlotLock>();
+        }
 
         return services;
     }

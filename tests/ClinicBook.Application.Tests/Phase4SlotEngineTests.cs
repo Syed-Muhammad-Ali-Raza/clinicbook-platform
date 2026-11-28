@@ -45,6 +45,10 @@ public sealed class Phase4SlotEngineTests
         holidays.Setup(r => r.ListAsync(It.IsAny<ISpecification<Holiday>>(), It.IsAny<CancellationToken>())).ReturnsAsync([]);
         var timeOffs = new Mock<IRepository<TimeOff>>();
         timeOffs.Setup(r => r.ListAsync(It.IsAny<ISpecification<TimeOff>>(), It.IsAny<CancellationToken>())).ReturnsAsync([]);
+        var appointments = new Mock<IRepository<Appointment>>();
+        appointments.Setup(r => r.ListAsync(It.IsAny<ISpecification<Appointment>>(), It.IsAny<CancellationToken>())).ReturnsAsync([]);
+        var holds = new Mock<IRepository<SlotHold>>();
+        holds.Setup(r => r.ListAsync(It.IsAny<ISpecification<SlotHold>>(), It.IsAny<CancellationToken>())).ReturnsAsync([]);
         var clock = new Mock<IClock>();
         clock.SetupGet(c => c.UtcNow).Returns(new DateTime(2026, 1, 1, 0, 0, 0, DateTimeKind.Utc));
 
@@ -55,6 +59,8 @@ public sealed class Phase4SlotEngineTests
             schedules.Object,
             holidays.Object,
             timeOffs.Object,
+            appointments.Object,
+            holds.Object,
             clock.Object,
             Options.Create(new SlotEngineOptions()));
 
@@ -87,6 +93,8 @@ public sealed class Phase4SlotEngineTests
             Mock.Of<IRepository<WorkingSchedule>>(),
             Mock.Of<IRepository<Holiday>>(),
             Mock.Of<IRepository<TimeOff>>(),
+            Mock.Of<IRepository<Appointment>>(),
+            Mock.Of<IRepository<SlotHold>>(),
             Mock.Of<IClock>(),
             Options.Create(new SlotEngineOptions()));
 

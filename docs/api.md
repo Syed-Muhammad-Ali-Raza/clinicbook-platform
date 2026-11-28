@@ -119,10 +119,60 @@ Base: `/api/v1/services`
 | GET | `/` | List services (paged; `clinicId`, `providerId`, `isActive`) | None |
 | POST | `/` | Create service | Admin, ClinicManager |
 
+## Appointment endpoints (Phase 5)
+
+Base: `/api/v1/appointments`
+
+All endpoints require authentication. Patients can access only their own appointments; staff roles (`Admin`, `ClinicManager`, `Doctor`, `Receptionist`) can access appointments in their clinic scope. Unsafe methods require CSRF protection. Mutation endpoints use the `booking` rate-limit policy.
+
+| Method | Path | Description | Auth / Notes |
+| --- | --- | --- | --- |
+| POST | `/hold` | Rechecks availability, acquires a short-lived slot lock, and creates a `Held` appointment plus tracked `SlotHold` | Patient/staff; `Idempotency-Key` header recommended; `201 Created` |
+| POST | `/{id}/confirm` | Confirms an appointment once payment requirements are satisfied; free appointments confirm directly | Owner/staff; `200 OK` |
+| POST | `/{id}/cancel` | Cancels an appointment, releases the hold, and issues a policy-based refund when a captured payment exists | Owner/staff; `200 OK` |
+| POST | `/{id}/reschedule` | Moves an unpaid `Held` appointment to another available slot | Owner/staff; `200 OK` |
+| GET | `?page=1&pageSize=20` | Lists appointments belonging to the current patient (page size capped at 100) | Patient/staff; `200 OK` |
+| GET | `/{id}` | Gets an appointment by id | Owner/staff; `200 OK` |
+
+Request bodies:
+
+- `POST /hold`: `{ "providerId": "guid", "serviceId": "guid", "startUtc": "ISO-8601" }`
+- `POST /{id}/cancel`: `{ "reason": "Patient request" }`
+- `POST /{id}/reschedule`: `{ "startUtc": "ISO-8601" }`
+
+Appointment responses include `id`, `clinicId`, `providerId`, `serviceId`, `patientId`, `startUtc`, `endUtc`, `status`, `priceMinor`, `currencyCode`, `confirmedAtUtc`, `cancellationReason`, and `rescheduleCount`.
+
+Status values: `Held`, `PendingPayment`, `Confirmed`, `Completed`, `Cancelled`, `NoShow`, `Expired`. Transitions are enforced in the `Appointment` entity. Availability responses subtract active appointments and unexpired holds; availability is invalidated after booking, cancellation, rescheduling, and hold expiry.
+
+Errors: `400` validation, `401` unauthenticated, `403` IDOR/scope violation, `404` unknown appointment/provider/service, `409` slot conflict or invalid state transition, `422` FluentValidation failure, `429` rate limited.
+
+> Hold expiry is implemented as the internal `ExpireSlotHoldsCommand`; it is invoked by a background job in Phase 7 and is not exposed as a public HTTP endpoint.
+
+## Payment endpoints (Phase 6)
+
+Base: `/api/v1/payments`
+
+Unsafe methods require CSRF protection except the Stripe webhook. Card details never reach this API; Stripe hosts checkout.
+
+| Method | Path | Description | Auth / Notes |
+| --- | --- | --- | --- |
+| POST | `/checkout` | Creates a Stripe Checkout Session for a held paid appointment and moves the appointment to `PendingPayment` | Owner/staff; `Idempotency-Key` header required; `200 OK` |
+| POST | `/webhook` | Verifies Stripe signature, records the event id, and confirms the appointment or refunds late payments for expired/cancelled/no-show appointments | Anonymous; `Stripe-Signature` header required; idempotent; `200 OK` |
+| POST | `/{id}/refund` | Issues a full or partial refund through Stripe and records a `Refund` | `Admin` or `ClinicManager` only; clinic scope enforced; `200 OK` |
+
+Request bodies:
+
+- `POST /checkout`: `{ "appointmentId": "guid" }` with header `Idempotency-Key: <client-generated-key>`
+- `POST /{id}/refund`: `{ "amountMinor": 5000, "reason": "Administrative refund" }` (omit `amountMinor` to refund the remaining balance)
+
+Responses: checkout returns `{ "paymentId", "checkoutUrl", "status" }`; refund returns `{ "id", "paymentId", "amountMinor", "status", "stripeRefundId" }`; webhook returns `{ "processed", "duplicate" }`. The webhook never trusts the redirect; only a verified webhook can confirm payment. Duplicate event ids are ignored.
+
+Stripe credentials are read from `Stripe__SecretKey` and `Stripe__WebhookSecret`; no card data or secrets are stored in the application database.
+
 ## Planned endpoint groups (upcoming phases)
 
-- **Appointments:** hold, confirm, cancel, reschedule, list/detail
-- **Payments:** checkout, webhook, refunds
-- **Admin:** reports, audit logs, user/clinic management
+- **Admin:** reports, audit logs, user and clinic management
+- **Notifications:** in-app alerts, reminders, and notification preferences
+- **Medical records:** encrypted notes and authorized file attachments
 
 Detailed request/response contracts will be added/expanded alongside each feature (each feature requires validator, handler, unit test, and an API doc entry).

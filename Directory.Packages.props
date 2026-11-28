@@ -15,7 +15,7 @@
     <PackageVersion Include="Microsoft.EntityFrameworkCore" Version="9.0.23" />
     <PackageVersion Include="Microsoft.EntityFrameworkCore.Design" Version="9.0.23" />
     <PackageVersion Include="Microsoft.EntityFrameworkCore.InMemory" Version="9.0.23" />
-    <PackageVersion Include="Npgsql.EntityFrameworkCore.PostgreSQL" Version="8.0.11" />
+    <PackageVersion Include="Npgsql.EntityFrameworkCore.PostgreSQL" Version="9.0.4" />
     <PackageVersion Include="Microsoft.AspNetCore.Identity.EntityFrameworkCore" Version="8.0.34" />
 
     <!-- Caching -->
@@ -49,6 +49,9 @@
     <!-- Jobs (placeholder for later phases) -->
     <PackageVersion Include="Hangfire.AspNetCore" Version="1.8.15" />
     <PackageVersion Include="Hangfire.PostgreSql" Version="1.20.10" />
+
+    <!-- Payments -->
+    <PackageVersion Include="Stripe.net" Version="53.2.0" />
 
     <!-- Testing -->
     <PackageVersion Include="Microsoft.NET.Test.Sdk" Version="17.14.2" />

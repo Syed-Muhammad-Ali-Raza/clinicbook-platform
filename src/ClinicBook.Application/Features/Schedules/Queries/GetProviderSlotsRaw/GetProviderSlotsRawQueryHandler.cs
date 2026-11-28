@@ -1,5 +1,6 @@
 using ClinicBook.Application.Common.Interfaces;
 using ClinicBook.Application.Common.Options;
+using ClinicBook.Application.Features.Appointments;
 using ClinicBook.Application.Features.Schedules.DTOs;
 using ClinicBook.Domain.Common;
 using ClinicBook.Domain.Entities;
@@ -20,6 +21,8 @@ public sealed class GetProviderSlotsRawQueryHandler : IRequestHandler<GetProvide
     private readonly IRepository<WorkingSchedule> _schedules;
     private readonly IRepository<Holiday> _holidays;
     private readonly IRepository<TimeOff> _timeOffs;
+    private readonly IRepository<Appointment> _appointments;
+    private readonly IRepository<SlotHold> _holds;
     private readonly IClock _clock;
     private readonly IOptions<SlotEngineOptions> _options;
 
@@ -30,6 +33,8 @@ public sealed class GetProviderSlotsRawQueryHandler : IRequestHandler<GetProvide
         IRepository<WorkingSchedule> schedules,
         IRepository<Holiday> holidays,
         IRepository<TimeOff> timeOffs,
+        IRepository<Appointment> appointments,
+        IRepository<SlotHold> holds,
         IClock clock,
         IOptions<SlotEngineOptions> options)
     {
@@ -39,6 +44,8 @@ public sealed class GetProviderSlotsRawQueryHandler : IRequestHandler<GetProvide
         _schedules = schedules;
         _holidays = holidays;
         _timeOffs = timeOffs;
+        _appointments = appointments;
+        _holds = holds;
         _clock = clock;
         _options = options;
     }
@@ -133,7 +140,22 @@ public sealed class GetProviderSlotsRawQueryHandler : IRequestHandler<GetProvide
             .Select(t => new UtcInterval(NormalizeUtc(t.StartUtc), NormalizeUtc(t.EndUtc)))
             .ToList();
 
-        // Appointments and active holds are added to unavailableUtc in Phase 5 when those aggregates exist.
+        var appointments = await _appointments.ListAsync(
+            new AppointmentSpecifications.OverlappingAppointments(provider.Id, searchStartUtc, searchEndUtc),
+            cancellationToken).ConfigureAwait(false);
+        foreach (var appointment in appointments)
+        {
+            unavailableUtc.Add(new UtcInterval(NormalizeUtc(appointment.StartUtc), NormalizeUtc(appointment.EndUtc)));
+        }
+
+        var holds = await _holds.ListAsync(
+            new AppointmentSpecifications.OverlappingHolds(provider.Id, searchStartUtc, searchEndUtc, nowUtc),
+            cancellationToken).ConfigureAwait(false);
+        foreach (var hold in holds)
+        {
+            unavailableUtc.Add(new UtcInterval(NormalizeUtc(hold.StartUtc), NormalizeUtc(hold.EndUtc)));
+        }
+
         var slots = SlotCalculator.Calculate(new SlotCalculationRequest(
             timeZone,
             nowUtc,

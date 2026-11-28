@@ -1,4 +1,4 @@
-#pragma warning disable CA1848
+#pragma warning disable CA1848, CA1873
 using System.Text.Json;
 using ClinicBook.Application.Common.Exceptions;
 using Microsoft.AspNetCore.Mvc;
@@ -60,6 +60,14 @@ public sealed class ExceptionHandlingMiddleware
             return;
         }
 
+        if (exception is ConcurrencyConflictException)
+        {
+            _logger.LogWarning(exception, "Booking conflict. TraceId: {TraceId}", traceId);
+            await WriteProblemAsync(context, StatusCodes.Status409Conflict, "Conflict",
+                "The requested slot is no longer available. Please choose another time.", traceId).ConfigureAwait(false);
+            return;
+        }
+
         _logger.LogError(exception, "Unhandled exception. TraceId: {TraceId}", traceId);
 
         var detail = _environment.IsDevelopment()
@@ -104,4 +112,4 @@ public sealed class ExceptionHandlingMiddleware
         await context.Response.WriteAsync(JsonSerializer.Serialize(problem, JsonOptions)).ConfigureAwait(false);
     }
 }
-#pragma warning restore CA1848
+#pragma warning restore CA1848, CA1873

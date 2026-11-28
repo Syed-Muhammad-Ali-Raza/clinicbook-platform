@@ -61,6 +61,24 @@ public sealed class AppDbContext : IdentityDbContext<ApplicationUser, Applicatio
     /// <summary>Clinic holidays.</summary>
     public DbSet<Holiday> Holidays => Set<Holiday>();
 
+    /// <summary>Patient profiles.</summary>
+    public DbSet<Patient> Patients => Set<Patient>();
+
+    /// <summary>Appointments.</summary>
+    public DbSet<Appointment> Appointments => Set<Appointment>();
+
+    /// <summary>Temporary slot holds.</summary>
+    public DbSet<SlotHold> SlotHolds => Set<SlotHold>();
+
+    /// <summary>Payment attempts.</summary>
+    public DbSet<Payment> Payments => Set<Payment>();
+
+    /// <summary>Refunds.</summary>
+    public DbSet<Refund> Refunds => Set<Refund>();
+
+    /// <summary>Processed webhook events.</summary>
+    public DbSet<PaymentWebhookEvent> PaymentWebhookEvents => Set<PaymentWebhookEvent>();
+
     /// <inheritdoc />
     protected override void OnModelCreating(ModelBuilder builder)
     {

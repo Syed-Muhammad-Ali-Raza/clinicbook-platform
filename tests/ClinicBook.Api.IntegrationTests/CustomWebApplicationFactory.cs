@@ -1,3 +1,5 @@
+using ClinicBook.Application.Common.Interfaces;
+using ClinicBook.Infrastructure.Concurrency;
 using ClinicBook.Infrastructure.Identity;
 using ClinicBook.Infrastructure.Persistence;
 using Microsoft.AspNetCore.Hosting;
@@ -7,6 +9,7 @@ using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Hosting;
+using StackExchange.Redis;
 
 namespace ClinicBook.Api.IntegrationTests;
 
@@ -45,6 +48,10 @@ public sealed class CustomWebApplicationFactory : WebApplicationFactory<Program>
         {
             services.RemoveAll<IDistributedCache>();
             services.AddDistributedMemoryCache();
+
+            services.RemoveAll<IConnectionMultiplexer>();
+            services.RemoveAll<ISlotLock>();
+            services.AddSingleton<ISlotLock, InMemorySlotLock>();
 
             services.PostConfigure<JwtOptions>(options =>
             {

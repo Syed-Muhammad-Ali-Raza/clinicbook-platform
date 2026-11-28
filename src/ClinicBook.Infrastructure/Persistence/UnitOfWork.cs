@@ -1,5 +1,7 @@
+using ClinicBook.Application.Common.Exceptions;
 using ClinicBook.Application.Common.Interfaces;
 using ClinicBook.Domain.Common;
+using Microsoft.EntityFrameworkCore;
 
 namespace ClinicBook.Infrastructure.Persistence;
 
@@ -21,9 +23,20 @@ public sealed class UnitOfWork : IUnitOfWork
     /// <inheritdoc />
     public async Task<int> SaveChangesAsync(CancellationToken cancellationToken = default)
     {
-        var result = await _dbContext.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
-        await DispatchDomainEventsAsync(cancellationToken).ConfigureAwait(false);
-        return result;
+        try
+        {
+            var result = await _dbContext.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
+            await DispatchDomainEventsAsync(cancellationToken).ConfigureAwait(false);
+            return result;
+        }
+        catch (DbUpdateConcurrencyException ex)
+        {
+            throw new ConcurrencyConflictException("The record was modified by another request.", ex);
+        }
+        catch (DbUpdateException ex)
+        {
+            throw new ConcurrencyConflictException("The operation conflicts with an existing record.", ex);
+        }
     }
 
     private async Task DispatchDomainEventsAsync(CancellationToken cancellationToken)

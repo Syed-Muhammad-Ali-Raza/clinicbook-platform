@@ -27,7 +27,21 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Phase 4 availability API `GET /api/v1/providers/{id}/slots` with timezone display conversion, 30-second Redis caching, and invalidation on schedule/time-off/holiday/service changes.
 - Phase 4 tests and configuration: exhaustive `SlotCalculator` unit tests, availability handler/validator/cache tests, API endpoint tests, and validated `Booking` options in `appsettings.json`/`.env.example`.
 - Dependency merge compatibility: pinned `System.Text.Json`, suppressed .NET 8 TFM warnings from newer packages, and forwarded cancellation tokens through MediatR behaviors.
+- Phase 5 (Booking): `Appointment`, `Patient`, and `SlotHold` aggregates with an enforced status machine, refund policy, resource-based access guard, and optimistic concurrency.
+- Phase 5 booking flow: hold, confirm, cancel, reschedule, list/detail, and internal hold-expiry commands with validators, handlers, DTOs, and `/api/v1/appointments` endpoints.
+- Phase 5 double-booking defense: `ISlotLock` (Redis or in-process), filtered unique database index on active appointments, tracked holds, and `409` mapping for concurrency conflicts.
+- Phase 4/5 integration: availability queries now subtract active appointments and unexpired holds; availability cache invalidation runs after booking mutations.
+- Phase 6 (Payments): `IPaymentGateway` abstraction, Stripe hosted checkout, signature-verified idempotent webhooks, refunds, and automatic refunds for late payments on expired/cancelled/no-show appointments.
+- Phase 5/6 persistence: `Phase5BookingAndPayments` EF Core migration, entity configurations, indexes, and updated model snapshot.
+- Phase 5/6 tests: domain state-machine/refund tests, booking policy and conflict tests, webhook idempotency/late-refund tests, refund authorization tests, and end-to-end booking API tests.
+- API documentation entries for all appointment and payment endpoints, including idempotency, CSRF, and authorization requirements.
 
 ### Fixed
 - Caching behavior no longer serializes failed `Result` responses (which previously caused 500s when a cacheable query returned 404/400).
 - Integration tests now always use an in-process distributed memory cache instead of attempting to connect to local Redis.
+- Integration tests now replace Redis slot locks with an in-process lock, so booking tests never depend on a local Redis server.
+- `Result` and `Result<T>` are JSON-serializable so cached query results can be deserialized correctly.
+- Staging/CD build failure caused by `CA1873` analyzer diagnostics in MediatR logging behaviors is suppressed with the existing analyzer pragmas.
+- Cancelling a free appointment no longer instantiates Stripe or attempts a refund; the Stripe client is created lazily only when an API call is required.
+- Direct refund endpoint now rejects non-staff users instead of allowing any authenticated caller to refund a known payment id.
+- EF tooling is pinned to a .NET 8-compatible version and Npgsql is aligned with EF Core 9 to allow migration design-time generation.

@@ -9,6 +9,7 @@ namespace ClinicBook.Api.Middleware;
 public sealed class CsrfProtectionMiddleware
 {
     private static readonly HashSet<string> UnsafeMethods = new(StringComparer.OrdinalIgnoreCase) { "POST", "PUT", "PATCH", "DELETE" };
+    private const string WebhookPath = "/api/v1/payments/webhook";
     private readonly RequestDelegate _next;
     private readonly IConfiguration _configuration;
 
@@ -22,7 +23,8 @@ public sealed class CsrfProtectionMiddleware
     /// <summary>Invokes the middleware.</summary>
     public async Task InvokeAsync(HttpContext context)
     {
-        if (!UnsafeMethods.Contains(context.Request.Method))
+        if (!UnsafeMethods.Contains(context.Request.Method) ||
+            string.Equals(context.Request.Path.Value, WebhookPath, StringComparison.OrdinalIgnoreCase))
         {
             await _next(context).ConfigureAwait(false);
             return;
