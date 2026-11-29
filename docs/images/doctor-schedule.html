@@ -1,0 +1,131 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <title>ClinicBook — Doctor schedule</title>
+  <link rel="stylesheet" href="ui-preview.css" />
+</head>
+<body>
+  <div class="app">
+    <aside class="sidebar">
+      <div class="brand"><div class="brand-mark">C</div> ClinicBook</div>
+      <div>
+        <div class="nav-group-title">Clinic workspace</div>
+        <nav class="nav">
+          <div class="nav-item active"><span class="nav-icon">▦</span> Schedule</div>
+          <div class="nav-item"><span class="nav-icon">▣</span> Appointments</div>
+          <div class="nav-item"><span class="nav-icon">☉</span> Patients</div>
+          <div class="nav-item"><span class="nav-icon">✎</span> Notes</div>
+          <div class="nav-item"><span class="nav-icon">⚙</span> Settings</div>
+        </nav>
+      </div>
+      <div class="sidebar-footer">
+        <strong>This week</strong><br />
+        31 booked · 4 holds · 1 time off
+      </div>
+    </aside>
+
+    <main class="main">
+      <header class="topbar">
+        <div class="row">
+          <span style="color:#64748b">Clinic:</span>
+          <strong>Downtown Clinic</strong>
+          <span style="color:#cbd5e1">|</span>
+          <span style="color:#64748b">Provider:</span>
+          <strong>Dr. Sara Malik</strong>
+        </div>
+        <div class="top-spacer"></div>
+        <div class="btn ghost">◀</div>
+        <strong>2 - 6 Nov 2026</strong>
+        <div class="btn ghost">▶</div>
+        <div class="icon-btn">♢<span class="dot"></span></div>
+        <div class="user">
+          <div class="avatar">SM</div>
+          <div><strong>Dr. Sara Malik</strong><span>Cardiology</span></div>
+        </div>
+      </header>
+
+      <section class="content">
+        <div class="page-title">
+          <div>
+            <h1>Weekly schedule</h1>
+            <p>Manage availability, breaks, and time off.</p>
+          </div>
+          <div class="row">
+            <div class="btn ghost">＋ Add break</div>
+            <div class="btn">＋ Add time off</div>
+          </div>
+        </div>
+
+        <div class="layout" style="grid-template-columns:minmax(0,1fr) 300px">
+          <div class="card">
+            <div class="card-title">Appointments <small>All times shown in clinic timezone</small></div>
+            <div class="calendar">
+              <div class="head">Time</div><div class="head">Mon 2</div><div class="head">Tue 3</div><div class="head">Wed 4</div><div class="head">Thu 5</div><div class="head">Fri 6</div>
+
+              <div class="time">08:00</div>
+              <div><div class="event blue">09:00 · Check-up<br>A. Raza</div></div>
+              <div><div class="event teal">08:30 · Follow-up<br>M. Khan</div></div>
+              <div></div>
+              <div><div class="event blue">08:00 · Consult<br>L. Patel</div></div>
+              <div><div class="event gray">Team meeting</div></div>
+
+              <div class="time">10:00</div>
+              <div><div class="event teal">10:30 · ECG<br>N. Iqbal</div></div>
+              <div></div>
+              <div><div class="event amber">10:00 · Hold<br>10 min</div></div>
+              <div><div class="event blue">10:15 · Repeat<br>S. Ahmed</div></div>
+              <div><div class="event teal">10:45 · Review<br>H. Ali</div></div>
+
+              <div class="time">12:00</div>
+              <div><div class="event gray">Lunch break</div></div>
+              <div><div class="event gray">Lunch break</div></div>
+              <div><div class="event gray">Lunch break</div></div>
+              <div><div class="event gray">Lunch break</div></div>
+              <div><div class="event gray">Lunch break</div></div>
+
+              <div class="time">14:00</div>
+              <div><div class="event blue">14:15 · Consult<br>F. Noor</div></div>
+              <div><div class="event teal">14:00 · Follow-up<br>Z. Raza</div></div>
+              <div></div>
+              <div><div class="event amber">14:30 · Hold<br>10 min</div></div>
+              <div><div class="event blue">14:00 · New patient<br>K. Shah</div></div>
+
+              <div class="time">16:00</div>
+              <div><div class="event teal">16:00 · Results<br>T. Bukhari</div></div>
+              <div></div>
+              <div><div class="event red" style="background:#feecec;color:#b91c1c;border-left-color:#dc2626">16:30 · Time off</div></div>
+              <div></div>
+              <div></div>
+            </div>
+            <div class="legend mt">
+              <span><i style="background:#2563eb"></i>Consultation</span>
+              <span><i style="background:#0f9f8f"></i>Follow-up</span>
+              <span><i style="background:#d97706"></i>Hold</span>
+              <span><i style="background:#cbd5e1"></i>Break / time off</span>
+            </div>
+          </div>
+
+          <aside>
+            <div class="card">
+              <div class="card-title">Today <small>Mon, 2 Nov</small></div>
+              <div class="summary-line"><span>Booked</span><strong>7</strong></div>
+              <div class="summary-line"><span>Completed</span><strong>4</strong></div>
+              <div class="summary-line"><span>Upcoming</span><strong>3</strong></div>
+              <div class="summary-line"><span>Utilization</span><strong>78%</strong></div>
+              <div class="btn ghost mt" style="width:100%;justify-content:center">View day</div>
+            </div>
+            <div class="card mt">
+              <div class="card-title">Availability rules</div>
+              <div class="summary-line"><span>Minimum notice</span><strong>4 hours</strong></div>
+              <div class="summary-line"><span>Max advance</span><strong>60 days</strong></div>
+              <div class="summary-line"><span>Slot duration</span><strong>30 min</strong></div>
+              <div class="summary-line"><span>Buffer</span><strong>5 min</strong></div>
+            </div>
+          </aside>
+        </div>
+      </section>
+    </main>
+  </div>
+</body>
+</html>

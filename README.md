@@ -2,9 +2,21 @@
 
 ClinicBook is a production-grade, multi-clinic appointment booking platform. Patients can find providers, view real-time availability, book and pay for appointments, and receive reminders. Doctors manage schedules; clinic staff and admins manage operations.
 
-> **Status:** Phase 1 (Foundation) scaffold in progress. This repository currently provides the solution structure, core building blocks, API bootstrap (Serilog, global exception handling, health checks), and local Docker infrastructure.
+> **Status:** Phases 1-6 are implemented: foundation, identity/security, provider and scheduling management, slot engine, booking flow, and Stripe payments. The React frontend is planned for Phase 10, so the images below are product UI previews rather than captured runtime screenshots.
 
-## Features (planned)
+## Screenshots / UI previews
+
+| Patient provider search | Booking and checkout |
+| --- | --- |
+| ![ClinicBook patient provider search and availability](docs/images/patient-find-provider.png) | ![ClinicBook appointment booking and checkout wizard](docs/images/booking-checkout.png) |
+
+| Doctor schedule | Admin analytics |
+| --- | --- |
+| ![ClinicBook doctor weekly schedule dashboard](docs/images/doctor-schedule.png) | ![ClinicBook admin revenue and utilization dashboard](docs/images/admin-analytics.png) |
+
+> These previews show the intended ClinicBook experience. Phase 10 will replace them with screenshots captured from the running React application.
+
+## Features
 
 - Registration, login, email verification, password reset, optional MFA (TOTP)
 - Provider profiles, specialties, services with duration and price

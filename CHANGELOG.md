@@ -8,6 +8,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Added
+- README screenshot gallery with in-repo product UI previews for provider search, booking/checkout, doctor scheduling, and admin analytics.
 - Phase 1 (Foundation): initial solution structure following Clean Architecture (`Domain`, `Application`, `Infrastructure`, `Api`) with test projects.
 - Central package management (`Directory.Packages.props`), shared build props, `.editorconfig`, and repository hygiene files.
 - Domain building blocks: `BaseEntity`, `AuditableEntity`, `ValueObject`, `IDomainEvent`, `Result`/`Error`, domain exceptions.

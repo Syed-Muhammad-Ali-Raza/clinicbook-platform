@@ -1,0 +1,110 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <title>ClinicBook — Admin analytics</title>
+  <link rel="stylesheet" href="ui-preview.css" />
+</head>
+<body>
+  <div class="app">
+    <aside class="sidebar">
+      <div class="brand"><div class="brand-mark">C</div> ClinicBook</div>
+      <div>
+        <div class="nav-group-title">Administration</div>
+        <nav class="nav">
+          <div class="nav-item active"><span class="nav-icon">▤</span> Dashboard</div>
+          <div class="nav-item"><span class="nav-icon">▣</span> Clinics</div>
+          <div class="nav-item"><span class="nav-icon">♙</span> Users</div>
+          <div class="nav-item"><span class="nav-icon">◷</span> Reports</div>
+          <div class="nav-item"><span class="nav-icon">☷</span> Audit logs</div>
+          <div class="nav-item"><span class="nav-icon">⚙</span> Settings</div>
+        </nav>
+      </div>
+      <div class="sidebar-footer">
+        <strong>Platform health</strong><br />
+        API, database, Redis, and jobs operational.
+      </div>
+    </aside>
+
+    <main class="main">
+      <header class="topbar">
+        <div class="row"><span style="color:#64748b">Scope:</span><strong>All clinics</strong></div>
+        <div class="top-spacer"></div>
+        <div class="btn ghost">Last 30 days ▾</div>
+        <div class="icon-btn">♢<span class="dot"></span></div>
+        <div class="user">
+          <div class="avatar">AD</div>
+          <div><strong>Platform Admin</strong><span>Administrator</span></div>
+        </div>
+      </header>
+
+      <section class="content">
+        <div class="page-title">
+          <div>
+            <h1>Platform overview</h1>
+            <p>Revenue, utilization, and operational health across all clinics.</p>
+          </div>
+          <div class="row"><div class="btn ghost">Export CSV</div><div class="btn">＋ New clinic</div></div>
+        </div>
+
+        <div class="kpis">
+          <div class="card kpi"><span>Revenue</span><strong>$128,450</strong><small>▲ 12.4% vs last month</small></div>
+          <div class="card kpi"><span>Bookings</span><strong>2,846</strong><small>▲ 8.1% vs last month</small></div>
+          <div class="card kpi"><span>Utilization</span><strong>76.8%</strong><small>▲ 3.2% vs last month</small></div>
+          <div class="card kpi"><span>No-show rate</span><strong>3.1%</strong><small>▼ 0.7% vs last month</small></div>
+        </div>
+
+        <div class="charts">
+          <div class="card">
+            <div class="card-title">Revenue trend <small>USD · monthly</small></div>
+            <svg width="100%" height="180" viewBox="0 0 600 180" role="img" aria-label="Revenue trend chart">
+              <defs>
+                <linearGradient id="area" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0%" stop-color="#60a5fa" stop-opacity="0.45" />
+                  <stop offset="100%" stop-color="#60a5fa" stop-opacity="0" />
+                </linearGradient>
+              </defs>
+              <line x1="0" y1="150" x2="600" y2="150" stroke="#e2e8f0" />
+              <line x1="0" y1="100" x2="600" y2="100" stroke="#eef2f7" />
+              <line x1="0" y1="50" x2="600" y2="50" stroke="#eef2f7" />
+              <path d="M0,145 C60,138 90,120 140,124 C190,128 220,95 280,102 C340,109 370,72 430,78 C490,84 540,35 600,28 L600,150 L0,150 Z" fill="url(#area)" />
+              <path d="M0,145 C60,138 90,120 140,124 C190,128 220,95 280,102 C340,109 370,72 430,78 C490,84 540,35 600,28" fill="none" stroke="#2563eb" stroke-width="3" />
+              <circle cx="600" cy="28" r="5" fill="#2563eb" />
+              <text x="0" y="174" fill="#64748b" font-size="11">Jun</text>
+              <text x="110" y="174" fill="#64748b" font-size="11">Jul</text>
+              <text x="220" y="174" fill="#64748b" font-size="11">Aug</text>
+              <text x="330" y="174" fill="#64748b" font-size="11">Sep</text>
+              <text x="440" y="174" fill="#64748b" font-size="11">Oct</text>
+              <text x="565" y="174" fill="#64748b" font-size="11">Nov</text>
+            </svg>
+          </div>
+
+          <div class="card">
+            <div class="card-title">Bookings by specialty</div>
+            <div class="bars">
+              <div class="bar" style="height:72%"><span>GP</span></div>
+              <div class="bar" style="height:92%"><span>Cardio</span></div>
+              <div class="bar" style="height:58%"><span>Derm</span></div>
+              <div class="bar" style="height:78%"><span>Peds</span></div>
+              <div class="bar" style="height:46%"><span>Ortho</span></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-title">Recent audit activity <small>Latest sensitive actions</small></div>
+          <table>
+            <thead><tr><th>Time</th><th>Actor</th><th>Action</th><th>Resource</th><th>Result</th><th>IP</th></tr></thead>
+            <tbody>
+              <tr><td>10:42 UTC</td><td>admin@clinicbook</td><td>Refund issued</td><td>Payment pi_3Pq…</td><td><span class="badge teal">Success</span></td><td>203.0.113.24</td></tr>
+              <tr><td>10:38 UTC</td><td>manager@downtown</td><td>Schedule updated</td><td>Provider Dr. Malik</td><td><span class="badge teal">Success</span></td><td>198.51.100.8</td></tr>
+              <tr><td>10:31 UTC</td><td>patient@demo</td><td>Appointment cancelled</td><td>Appointment apt_8f2…</td><td><span class="badge amber">Policy applied</span></td><td>192.0.2.41</td></tr>
+              <tr><td>10:22 UTC</td><td>system</td><td>Webhook processed</td><td>Event evt_1Nx…</td><td><span class="badge teal">Success</span></td><td>—</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+    </main>
+  </div>
+</body>
+</html>

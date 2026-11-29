@@ -1,0 +1,114 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <title>ClinicBook — Booking and checkout</title>
+  <link rel="stylesheet" href="ui-preview.css" />
+</head>
+<body>
+  <div class="app">
+    <aside class="sidebar">
+      <div class="brand"><div class="brand-mark">C</div> ClinicBook</div>
+      <div>
+        <div class="nav-group-title">Patient portal</div>
+        <nav class="nav">
+          <div class="nav-item"><span class="nav-icon">⌂</span> Find care</div>
+          <div class="nav-item active"><span class="nav-icon">▣</span> Appointments</div>
+          <div class="nav-item"><span class="nav-icon">◷</span> History</div>
+          <div class="nav-item"><span class="nav-icon">✉</span> Messages</div>
+          <div class="nav-item"><span class="nav-icon">⚙</span> Settings</div>
+        </nav>
+      </div>
+      <div class="sidebar-footer">
+        <strong>Secure checkout</strong><br />
+        Card details are handled by Stripe and never stored by ClinicBook.
+      </div>
+    </aside>
+
+    <main class="main">
+      <header class="topbar">
+        <div class="search">⌕ &nbsp; Search doctors, specialties, or clinics</div>
+        <div class="top-spacer"></div>
+        <div class="icon-btn">♢<span class="dot"></span></div>
+        <div class="user">
+          <div class="avatar">AR</div>
+          <div><strong>Amina Raza</strong><span>Patient</span></div>
+        </div>
+      </header>
+
+      <section class="content">
+        <div class="page-title">
+          <div>
+            <h1>Complete your booking</h1>
+            <p>Review the appointment and confirm payment.</p>
+          </div>
+          <div class="btn ghost">← Back to results</div>
+        </div>
+
+        <div class="stepper">
+          <div class="step done"><span>✓</span> Provider</div><div class="step-line"></div>
+          <div class="step done"><span>✓</span> Date &amp; time</div><div class="step-line"></div>
+          <div class="step current"><span>3</span> Payment</div><div class="step-line"></div>
+          <div class="step"><span>4</span> Confirm</div>
+        </div>
+
+        <div class="layout">
+          <div>
+            <div class="card" style="margin-bottom:16px">
+              <div class="card-title">Appointment details <span class="badge teal">Held for 10 minutes</span></div>
+              <div class="row">
+                <div class="avatar" style="width:52px;height:52px">SM</div>
+                <div style="flex:1">
+                  <h3 style="margin:0 0 4px">Dr. Sara Malik</h3>
+                  <div style="color:#64748b">Cardiology consultation · Downtown Clinic</div>
+                </div>
+                <span class="badge blue">30 min</span>
+              </div>
+              <div class="grid-2 mt">
+                <div class="summary-line"><span>Date</span><strong>Mon, 2 Nov 2026</strong></div>
+                <div class="summary-line"><span>Time</span><strong>10:30 AM</strong></div>
+                <div class="summary-line"><span>Location</span><strong>Room 4B, Downtown</strong></div>
+                <div class="summary-line"><span>Patient</span><strong>Amina Raza</strong></div>
+              </div>
+            </div>
+
+            <div class="card">
+              <div class="card-title">Payment <small>Processed securely by Stripe</small></div>
+              <div class="payment-box">
+                <div class="payment-mark">S</div>
+                <div style="flex:1">
+                  <strong>Hosted secure checkout</strong>
+                  <div style="color:#64748b;margin-top:3px">You will be redirected to Stripe to complete payment. ClinicBook never sees your card details.</div>
+                </div>
+                <span class="badge blue">SAQ-A</span>
+              </div>
+              <div class="notice mt">Your appointment is confirmed only after the payment webhook is verified.</div>
+            </div>
+          </div>
+
+          <aside>
+            <div class="card">
+              <div class="card-title">Order summary</div>
+              <div class="summary-line"><span>Consultation</span><strong>$85.00</strong></div>
+              <div class="summary-line"><span>Booking fee</span><strong>$0.00</strong></div>
+              <div class="summary-line"><span>Estimated insurance</span><strong>—</strong></div>
+              <div class="total"><span>Total due today</span><strong>$85.00</strong></div>
+              <div class="btn teal" style="width:100%;justify-content:center">Pay and confirm →</div>
+              <div style="text-align:center;color:#64748b;font-size:11px;margin-top:12px">Cancel or reschedule up to 24h before for a full refund.</div>
+            </div>
+
+            <div class="card mt">
+              <div class="card-title">Need another time?</div>
+              <div class="slot-grid">
+                <div class="slot">09:00</div><div class="slot selected">10:30</div><div class="slot">11:00</div>
+                <div class="slot">13:30</div><div class="slot">14:15</div><div class="slot">15:45</div>
+              </div>
+              <div class="btn ghost mt" style="width:100%;justify-content:center">Reschedule slot</div>
+            </div>
+          </aside>
+        </div>
+      </section>
+    </main>
+  </div>
+</body>
+</html>
