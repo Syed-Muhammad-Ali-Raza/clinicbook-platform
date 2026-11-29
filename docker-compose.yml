@@ -11,6 +11,9 @@ services:
       Redis__Connection: redis:6379,abortConnect=false
       Seq__ServerUrl: http://seq:5341
       Cors__AllowedOrigins: http://localhost:5173,http://localhost:8081
+      Storage__Provider: Local
+      Storage__LocalPath: /app/uploads
+      Encryption__Key: AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=
     ports:
       - "8080:8080"
     depends_on:
@@ -20,6 +23,8 @@ services:
         condition: service_healthy
       seq:
         condition: service_started
+    volumes:
+      - uploads_data:/app/uploads
     healthcheck:
       test: ["CMD", "curl", "-f", "http://localhost:8080/health/live"]
       interval: 30s
@@ -88,3 +93,4 @@ volumes:
   postgres_data:
   redis_data:
   seq_data:
+  uploads_data:

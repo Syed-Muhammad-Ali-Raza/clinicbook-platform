@@ -79,6 +79,24 @@ public sealed class AppDbContext : IdentityDbContext<ApplicationUser, Applicatio
     /// <summary>Processed webhook events.</summary>
     public DbSet<PaymentWebhookEvent> PaymentWebhookEvents => Set<PaymentWebhookEvent>();
 
+    /// <summary>Reliable integration event outbox.</summary>
+    public DbSet<OutboxMessage> OutboxMessages => Set<OutboxMessage>();
+
+    /// <summary>User-facing notifications.</summary>
+    public DbSet<Notification> Notifications => Set<Notification>();
+
+    /// <summary>Per-user notification preferences.</summary>
+    public DbSet<NotificationPreference> NotificationPreferences => Set<NotificationPreference>();
+
+    /// <summary>Scheduled appointment reminders.</summary>
+    public DbSet<Reminder> Reminders => Set<Reminder>();
+
+    /// <summary>Encrypted clinical notes.</summary>
+    public DbSet<MedicalNote> MedicalNotes => Set<MedicalNote>();
+
+    /// <summary>Encrypted clinical file attachments.</summary>
+    public DbSet<Attachment> Attachments => Set<Attachment>();
+
     /// <inheritdoc />
     protected override void OnModelCreating(ModelBuilder builder)
     {

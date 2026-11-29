@@ -36,8 +36,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Phase 5/6 persistence: `Phase5BookingAndPayments` EF Core migration, entity configurations, indexes, and updated model snapshot.
 - Phase 5/6 tests: domain state-machine/refund tests, booking policy and conflict tests, webhook idempotency/late-refund tests, refund authorization tests, and end-to-end booking API tests.
 - API documentation entries for all appointment and payment endpoints, including idempotency, CSRF, and authorization requirements.
+- Phase 7 (Jobs & notifications): Hangfire recurring jobs for hold expiry, outbox processing, 24h/2h reminders, no-show marking, and expired-data cleanup, with an admin-only dashboard.
+- Phase 7: reliable outbox persistence of domain events in the same transaction as the originating change, plus an idempotent batch publisher.
+- Phase 7: preference-aware email/SMS/in-app notification channels, persisted in-app notifications, notification REST endpoints, and an authenticated SignalR hub with Redis backplane support.
+- Phase 8 (Medical records): encrypted medical notes with resource-based authorization, audit logging, and create/update/archive/read endpoints.
+- Phase 8: encrypted attachment uploads with extension/MIME/magic-byte validation, a virus-scan hook, idempotency keys, random storage keys, and short-lived signed download URLs.
+- API documentation entries for notification, SignalR, scheduled-job, medical note, and attachment features.
+- Phase 7/8 persistence: `Phase7NotificationsAndMedicalRecords` EF Core migration covering the outbox, notifications, preferences, reminders, encrypted notes, and attachments.
 
 ### Fixed
+- Outbox event resolution is restricted to known domain event types in the Domain assembly, so a tampered outbox row cannot load arbitrary assemblies.
 - Caching behavior no longer serializes failed `Result` responses (which previously caused 500s when a cacheable query returned 404/400).
 - Integration tests now always use an in-process distributed memory cache instead of attempting to connect to local Redis.
 - Integration tests now replace Redis slot locks with an in-process lock, so booking tests never depend on a local Redis server.

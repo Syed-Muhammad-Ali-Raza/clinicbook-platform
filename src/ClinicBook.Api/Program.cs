@@ -1,7 +1,14 @@
 using System.Threading.RateLimiting;
+using ClinicBook.Api.Authorization;
+using ClinicBook.Api.Hubs;
 using ClinicBook.Api.Middleware;
+using ClinicBook.Api.Realtime;
 using ClinicBook.Application;
+using ClinicBook.Application.Common.Interfaces;
 using ClinicBook.Infrastructure;
+using ClinicBook.Infrastructure.Jobs;
+using Hangfire;
+using Hangfire.PostgreSql;
 using HealthChecks.UI.Client;
 using Microsoft.AspNetCore.Diagnostics.HealthChecks;
 using Serilog;
@@ -19,6 +26,15 @@ builder.Host.UseSerilog((context, services, configuration) => configuration
 
 builder.Services.AddApplication();
 builder.Services.AddInfrastructure(builder.Configuration);
+
+var redisConnection = builder.Configuration.GetSection("Redis")["Connection"];
+var signalRBuilder = builder.Services.AddSignalR();
+if (!string.IsNullOrWhiteSpace(redisConnection))
+{
+    signalRBuilder.AddStackExchangeRedis(redisConnection);
+}
+
+builder.Services.AddScoped<IRealtimeNotifier, SignalRRealtimeNotifier>();
 
 var allowedOrigins = builder.Configuration.GetSection("Cors:AllowedOrigins").Get<string[]>() ?? [];
 builder.Services.AddCors(options =>
@@ -78,6 +94,26 @@ builder.Services.AddRateLimiter(options =>
             AutoReplenishment = true
         }));
 
+    options.AddPolicy("notifications", context =>
+        RateLimitPartition.GetFixedWindowLimiter(PartitionKey(context), _ => new FixedWindowRateLimiterOptions
+        {
+            PermitLimit = 60,
+            Window = TimeSpan.FromMinutes(1),
+            QueueProcessingOrder = QueueProcessingOrder.OldestFirst,
+            QueueLimit = 0,
+            AutoReplenishment = true
+        }));
+
+    options.AddPolicy("medical-records", context =>
+        RateLimitPartition.GetFixedWindowLimiter(PartitionKey(context), _ => new FixedWindowRateLimiterOptions
+        {
+            PermitLimit = 30,
+            Window = TimeSpan.FromMinutes(1),
+            QueueProcessingOrder = QueueProcessingOrder.OldestFirst,
+            QueueLimit = 0,
+            AutoReplenishment = true
+        }));
+
     options.GlobalLimiter = PartitionedRateLimiter.Create<HttpContext, string>(context =>
         RateLimitPartition.GetFixedWindowLimiter($"global:{PartitionKey(context)}", _ => new FixedWindowRateLimiterOptions
         {
@@ -114,10 +150,18 @@ if (!useInMemoryDatabase && !string.IsNullOrWhiteSpace(dbConnection))
     healthChecks.AddNpgSql(dbConnection, name: "postgres", tags: ["ready"]);
 }
 
-var redisConnection = builder.Configuration.GetSection("Redis")["Connection"];
 if (!string.IsNullOrWhiteSpace(redisConnection))
 {
     healthChecks.AddRedis(redisConnection, name: "redis", tags: ["ready"]);
+}
+
+var hangfireEnabled = !useInMemoryDatabase && !string.IsNullOrWhiteSpace(dbConnection);
+if (hangfireEnabled)
+{
+    builder.Services.AddHangfire(config => config.UsePostgreSqlStorage(
+        options => options.UseNpgsqlConnection(dbConnection),
+        new PostgreSqlStorageOptions { SchemaName = "hangfire" }));
+    builder.Services.AddHangfireServer();
 }
 
 var app = builder.Build();
@@ -145,7 +189,27 @@ app.UseMiddleware<CsrfProtectionMiddleware>();
 app.UseAuthentication();
 app.UseAuthorization();
 
+if (hangfireEnabled)
+{
+    app.UseHangfireDashboard("/hangfire", new DashboardOptions
+    {
+        Authorization = [new HangfireAdminAuthorizationFilter()]
+    });
+
+    RecurringJob.AddOrUpdate<ExpireSlotHoldsJob>(
+        "expire-slot-holds", job => job.RunAsync(), Cron.Minutely());
+    RecurringJob.AddOrUpdate<ProcessOutboxJob>(
+        "process-outbox", job => job.RunAsync(), Cron.Minutely());
+    RecurringJob.AddOrUpdate<SendAppointmentRemindersJob>(
+        "appointment-reminders", job => job.RunAsync(), Cron.Minutely());
+    RecurringJob.AddOrUpdate<MarkNoShowsJob>(
+        "mark-no-shows", job => job.RunAsync(), Cron.Hourly());
+    RecurringJob.AddOrUpdate<CleanupExpiredDataJob>(
+        "cleanup-expired-data", job => job.RunAsync(), Cron.Daily());
+}
+
 app.MapControllers();
+app.MapHub<NotificationsHub>("/api/v1/hubs/notifications");
 
 app.MapHealthChecks("/health/live", new HealthCheckOptions
 {

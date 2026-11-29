@@ -4,7 +4,7 @@ This document summarizes security design and operational practices for ClinicBoo
 
 ## Threat Model (STRIDE - initial)
 
-| Threat | Examples | Mitigations (planned/in progress) |
+| Threat | Examples | Mitigations |
 | --- | --- | --- |
 | Spoofing | Credential theft, token replay | HttpOnly/Secure cookies, refresh rotation + reuse detection, MFA, strong password policy, lockout |
 | Tampering | Request/body tampering, CSRF, DB tampering | HTTPS, CSRF protections, input validation, parameterized queries, integrity constraints, auditing |
@@ -29,14 +29,17 @@ This document summarizes security design and operational practices for ClinicBoo
 ## Data Protection
 
 - TLS everywhere; HSTS and strict security headers.
-- Encryption at rest for database and sensitive fields/attachments; keys managed via secret manager/Key Vault.
+- AES-GCM encryption for medical note content, attachment bytes, and file names; the 32-byte master key comes from `Encryption__Key` (environment/Key Vault in production). Development placeholders in `appsettings.json` and `.env.example` are not production secrets.
+- Attachments are stored under random GUID keys outside the web root and are only served through an authorized endpoint with an HMAC-signed, short-lived URL. Tampered or expired URLs are rejected.
+- Domain events are persisted in an outbox in the same transaction as the data change, then published by an idempotent Hangfire job, so notifications survive crashes without duplicate delivery at the transport boundary.
 - Stripe handles card data (SAQ-A scope); never store card numbers.
 
 ## Input/Output & Abuse Protection
 
 - FluentValidation for all inputs; EF Core parameterized queries only.
-- Upload allow-lists, size limits, safe storage, and authorized download paths.
-- Rate limiting and CAPTCHA on sensitive endpoints.
+- Uploads are limited to 10 MB and checked against extension, MIME, and magic-byte allow-lists before being passed to the `IVirusScanner` hook. The default scanner is a no-op and must be replaced with a real scanner before production.
+- Rate limits cover auth, booking, notifications, and medical-record endpoints. CAPTCHA on register/forgot-password remains a hardening requirement.
+- Medical record handlers enforce patient/doctor/clinic scope in addition to controller-level authentication; sensitive medical actions are audited.
 
 ## Logging, Monitoring, and Auditing
 

@@ -24,9 +24,9 @@ Controllers are thin and translate HTTP requests into commands/queries; no busin
 - **Error handling:** global exception middleware returns RFC 7807 ProblemDetails (no stack traces in production).
 - **Validation:** FluentValidation for all requests.
 - **Observability:** Serilog structured logging with correlation IDs, OpenTelemetry (traces/metrics), health checks.
-- **Persistence:** EF Core with PostgreSQL, repositories/specifications, Unit of Work as commit boundary, domain event dispatch after save.
-- **Security:** HttpOnly cookie-based auth (planned Phase 2), deny-by-default authorization, strict input/output handling.
-- **Reliability patterns (planned):** outbox for domain events/integrations, idempotent handlers/webhooks, background jobs via Hangfire.
+- **Persistence:** EF Core with PostgreSQL, repositories/specifications, Unit of Work as commit boundary. Domain events are serialized into `OutboxMessages` during the same save and published later by a Hangfire job.
+- **Security:** HttpOnly cookie-based auth, deny-by-default authorization, resource-based medical-record guards, strict input/output handling.
+- **Reliability patterns:** transactional outbox, idempotent outbox processor/webhooks, Hangfire recurring jobs, Redis cache/locks, and SignalR with a Redis backplane when configured.
 
 ## Runtime Components (local/dev)
 

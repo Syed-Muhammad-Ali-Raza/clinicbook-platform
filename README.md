@@ -2,7 +2,7 @@
 
 ClinicBook is a production-grade, multi-clinic appointment booking platform. Patients can find providers, view real-time availability, book and pay for appointments, and receive reminders. Doctors manage schedules; clinic staff and admins manage operations.
 
-> **Status:** Phases 1-6 are implemented: foundation, identity/security, provider and scheduling management, slot engine, booking flow, and Stripe payments. The React frontend is planned for Phase 10, so the images below are product UI previews rather than captured runtime screenshots.
+> **Status:** Phases 1-8 are implemented: foundation, identity/security, provider and scheduling management, slot engine, booking flow, Stripe payments, jobs/notifications, and encrypted medical records. The React frontend is planned for Phase 10, so the images below are product UI previews rather than captured runtime screenshots.
 
 ## Screenshots / UI previews
 
@@ -33,7 +33,7 @@ ClinicBook is a production-grade, multi-clinic appointment booking platform. Pat
 
 - **Style:** Clean Architecture + CQRS (MediatR), modular monolith
 - **Layers:** Domain (core) → Application (use cases) → Infrastructure (EF Core, Redis, integrations) → API (HTTP)
-- **Key patterns:** Result pattern, MediatR pipeline behaviors (logging, validation, authorization, caching, transaction, performance), domain events, outbox (planned), HttpOnly cookie auth (planned)
+- **Key patterns:** Result pattern, MediatR pipeline behaviors (logging, validation, authorization, caching, transaction, performance), transactional outbox, HttpOnly cookie auth, resource-based authorization
 
 See [`docs/SPEC.md`](docs/SPEC.md) and [`docs/architecture.md`](docs/architecture.md).
 
@@ -47,9 +47,9 @@ See [`docs/SPEC.md`](docs/SPEC.md) and [`docs/architecture.md`](docs/architectur
 | Cache/locks | Redis |
 | Validation | FluentValidation |
 | Auth | ASP.NET Core Identity + JWT in HttpOnly cookies (Phase 2) |
-| Background jobs | Hangfire (planned) |
-| Real-time | SignalR (planned) |
-| Payments | Stripe (planned) |
+| Background jobs | Hangfire (PostgreSQL storage) |
+| Real-time | SignalR (Redis backplane when configured) |
+| Payments | Stripe |
 | Logging | Serilog + OpenTelemetry |
 | API docs | Swagger / OpenAPI |
 | Frontend | React + TypeScript + Vite (planned) |
@@ -133,10 +133,11 @@ Test projects:
 
 ## Security Summary
 
-- HttpOnly, Secure, SameSite cookies for tokens (no localStorage) – Phase 2
-- Deny-by-default authorization, RBAC/policy/resource checks – planned
-- Strict validation, parameterized queries, secure headers, rate limiting – planned/in progress
-- Audit logging and secret management via env/Key Vault
+- HttpOnly, Secure, SameSite cookies for tokens (no localStorage) – implemented
+- Deny-by-default authorization, RBAC/resource checks and IDOR protection – implemented
+- Strict validation, parameterized queries, secure headers, rate limiting – implemented
+- AES-GCM encrypted notes/attachments, signed download URLs, and audit logging
+- Secret management via env/Key Vault; development placeholders are never production secrets
 - See [`SECURITY.md`](SECURITY.md) and [`docs/security.md`](docs/security.md)
 
 ## Project Structure
@@ -160,19 +161,19 @@ clinicbook/
 ## Roadmap
 
 Implementation follows the phases in [`AGENTS.md`](AGENTS.md):
-1. Foundation (current)
-2. Identity & security
-3. Provider & scheduling management
-4. Slot engine
-5. Booking flow
-6. Payments
-7. Jobs & notifications
-8. Medical notes & files
-9. Admin dashboard & reports
-10. Frontend
-11. Hardening
-12. Production
-13. AI integration
+1. Foundation (done)
+2. Identity & security (done)
+3. Provider & scheduling management (done)
+4. Slot engine (done)
+5. Booking flow (done)
+6. Payments (done)
+7. Jobs & notifications (done)
+8. Medical notes & files (done)
+9. Admin dashboard & reports (next)
+10. Frontend (planned)
+11. Hardening (planned)
+12. Production (planned)
+13. AI integration (future)
 
 ## Contributing
 

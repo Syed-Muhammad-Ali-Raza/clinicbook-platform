@@ -6,9 +6,13 @@ using ClinicBook.Infrastructure.Caching;
 using ClinicBook.Infrastructure.Concurrency;
 using ClinicBook.Infrastructure.Events;
 using ClinicBook.Infrastructure.Identity;
+using ClinicBook.Infrastructure.Notifications;
+using ClinicBook.Infrastructure.Outbox;
 using ClinicBook.Infrastructure.Payments;
 using ClinicBook.Infrastructure.Persistence;
 using ClinicBook.Infrastructure.Persistence.Repositories;
+using ClinicBook.Infrastructure.Security;
+using ClinicBook.Infrastructure.Storage;
 using ClinicBook.Infrastructure.Time;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Identity;
@@ -79,6 +83,38 @@ public static class DependencyInjection
             .Validate(o => useInMemoryDatabase || !string.IsNullOrWhiteSpace(o.WebhookSecret), "Stripe:WebhookSecret is required outside test environments.")
             .ValidateOnStart();
 
+        services.AddOptions<NotificationOptions>()
+            .Bind(configuration.GetSection(NotificationOptions.SectionName))
+            .Validate(o => o.OutboxBatchSize is >= 1 and <= 1000, "Notifications:OutboxBatchSize must be between 1 and 1000.")
+            .ValidateOnStart();
+
+        services.AddOptions<ReminderOptions>()
+            .Bind(configuration.GetSection(ReminderOptions.SectionName))
+            .Validate(o => o.WindowToleranceMinutes is >= 1 and <= 60, "Reminders:WindowToleranceMinutes must be between 1 and 60.")
+            .Validate(o => o.NoShowGraceMinutes is >= 0 and <= 1440, "Reminders:NoShowGraceMinutes must be between 0 and 1440.")
+            .ValidateOnStart();
+
+        services.AddOptions<CleanupOptions>()
+            .Bind(configuration.GetSection(CleanupOptions.SectionName))
+            .Validate(o => o.AuditLogRetentionDays is >= 1 and <= 3650, "Cleanup:AuditLogRetentionDays must be between 1 and 3650.")
+            .Validate(o => o.NotificationRetentionDays is >= 1 and <= 3650, "Cleanup:NotificationRetentionDays must be between 1 and 3650.")
+            .Validate(o => o.OutboxRetentionDays is >= 1 and <= 3650, "Cleanup:OutboxRetentionDays must be between 1 and 3650.")
+            .ValidateOnStart();
+
+        services.AddOptions<FileStorageOptions>()
+            .Bind(configuration.GetSection(FileStorageOptions.SectionName))
+            .Validate(o => !string.IsNullOrWhiteSpace(o.Provider), "Storage:Provider is required.")
+            .Validate(o => !string.IsNullOrWhiteSpace(o.LocalPath), "Storage:LocalPath is required.")
+            .Validate(o => o.MaxFileSizeBytes is > 0 and <= 100_000_000, "Storage:MaxFileSizeBytes must be between 1 and 100000000.")
+            .Validate(o => o.AllowedExtensions.Length > 0, "Storage:AllowedExtensions must contain at least one extension.")
+            .Validate(o => o.SignedUrlMinutes is >= 1 and <= 1440, "Storage:SignedUrlMinutes must be between 1 and 1440.")
+            .ValidateOnStart();
+
+        services.AddOptions<EncryptionOptions>()
+            .Bind(configuration.GetSection(EncryptionOptions.SectionName))
+            .Validate(o => IsValidBase64Key(o.Key), "Encryption:Key must be a valid base64-encoded 32-byte key.")
+            .ValidateOnStart();
+
         services.AddHttpContextAccessor();
         services.AddScoped<IUnitOfWork, UnitOfWork>();
         services.AddScoped(typeof(IRepository<>), typeof(GenericRepository<>));
@@ -91,6 +127,17 @@ public static class DependencyInjection
         services.AddScoped<IAuthCookieManager, AuthCookieManager>();
         services.AddScoped<IHostEnvironmentAdapter, HostEnvironmentAdapter>();
         services.AddScoped<IAuthService, AuthService>();
+        services.AddScoped<IUserContactService, UserContactService>();
+        services.AddScoped<ISmsSender, LoggingSmsSender>();
+        services.AddScoped<INotificationService, NotificationService>();
+        services.AddScoped<INotificationChannel, EmailNotificationChannel>();
+        services.AddScoped<INotificationChannel, SmsNotificationChannel>();
+        services.AddScoped<INotificationChannel, InAppNotificationChannel>();
+        services.AddScoped<IOutboxPublisher, OutboxPublisher>();
+        services.AddScoped<IEncryptionService, AesGcmEncryptionService>();
+        services.AddScoped<IFileStorageService, LocalFileStorageService>();
+        services.AddScoped<IAttachmentUrlSigner, HmacAttachmentUrlSigner>();
+        services.AddScoped<IVirusScanner, NoOpVirusScanner>();
 
         services
             .AddIdentityCore<ApplicationUser>(options =>
@@ -208,6 +255,23 @@ public static class DependencyInjection
         }
 
         return services;
+    }
+
+    private static bool IsValidBase64Key(string? key)
+    {
+        if (string.IsNullOrWhiteSpace(key))
+        {
+            return false;
+        }
+
+        try
+        {
+            return Convert.FromBase64String(key).Length == 32;
+        }
+        catch (FormatException)
+        {
+            return false;
+        }
     }
 
     private static SymmetricSecurityKey BuildSigningKey(JwtOptions options)

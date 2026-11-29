@@ -1,6 +1,8 @@
+using System.Text.Json;
 using ClinicBook.Application.Common.Exceptions;
 using ClinicBook.Application.Common.Interfaces;
 using ClinicBook.Domain.Common;
+using ClinicBook.Domain.Entities;
 using Microsoft.EntityFrameworkCore;
 
 namespace ClinicBook.Infrastructure.Persistence;
@@ -10,14 +12,15 @@ namespace ClinicBook.Infrastructure.Persistence;
 /// </summary>
 public sealed class UnitOfWork : IUnitOfWork
 {
+    private static readonly JsonSerializerOptions SerializerOptions = new(JsonSerializerDefaults.Web);
+
     private readonly AppDbContext _dbContext;
-    private readonly IDomainEventDispatcher _domainEventDispatcher;
 
     /// <summary>Initializes a new instance of the <see cref="UnitOfWork"/> class.</summary>
-    public UnitOfWork(AppDbContext dbContext, IDomainEventDispatcher domainEventDispatcher)
+    /// <param name="dbContext">Application database context.</param>
+    public UnitOfWork(AppDbContext dbContext)
     {
         _dbContext = dbContext;
-        _domainEventDispatcher = domainEventDispatcher;
     }
 
     /// <inheritdoc />
@@ -25,8 +28,8 @@ public sealed class UnitOfWork : IUnitOfWork
     {
         try
         {
+            WriteDomainEventsToOutbox();
             var result = await _dbContext.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
-            await DispatchDomainEventsAsync(cancellationToken).ConfigureAwait(false);
             return result;
         }
         catch (DbUpdateConcurrencyException ex)
@@ -39,26 +42,36 @@ public sealed class UnitOfWork : IUnitOfWork
         }
     }
 
-    private async Task DispatchDomainEventsAsync(CancellationToken cancellationToken)
+    private void WriteDomainEventsToOutbox()
     {
         var domainEntities = _dbContext.ChangeTracker
             .Entries<BaseEntity>()
-            .Where(e => e.Entity.DomainEvents.Count > 0)
-            .Select(e => e.Entity)
+            .Where(entry => entry.Entity.DomainEvents.Count > 0)
+            .Select(entry => entry.Entity)
             .ToList();
 
-        var domainEvents = domainEntities
-            .SelectMany(e => e.DomainEvents)
-            .ToList();
+        if (domainEntities.Count == 0)
+        {
+            return;
+        }
 
         foreach (var entity in domainEntities)
         {
-            entity.ClearDomainEvents();
-        }
+            foreach (var domainEvent in entity.DomainEvents)
+            {
+                var eventType = domainEvent.GetType();
+                var eventTypeName = eventType.AssemblyQualifiedName ?? eventType.FullName;
+                if (string.IsNullOrWhiteSpace(eventTypeName))
+                {
+                    continue;
+                }
 
-        if (domainEvents.Count > 0)
-        {
-            await _domainEventDispatcher.DispatchAsync(domainEvents, cancellationToken).ConfigureAwait(false);
+                var payload = JsonSerializer.Serialize((object)domainEvent, eventType, SerializerOptions);
+                _dbContext.OutboxMessages.Add(
+                    OutboxMessage.Create(eventTypeName, payload, domainEvent.OccurredOnUtc));
+            }
+
+            entity.ClearDomainEvents();
         }
     }
 }

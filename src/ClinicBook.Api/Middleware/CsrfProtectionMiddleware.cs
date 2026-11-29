@@ -10,6 +10,7 @@ public sealed class CsrfProtectionMiddleware
 {
     private static readonly HashSet<string> UnsafeMethods = new(StringComparer.OrdinalIgnoreCase) { "POST", "PUT", "PATCH", "DELETE" };
     private const string WebhookPath = "/api/v1/payments/webhook";
+    private const string NotificationsHubNegotiatePath = "/api/v1/hubs/notifications/negotiate";
     private readonly RequestDelegate _next;
     private readonly IConfiguration _configuration;
 
@@ -33,6 +34,14 @@ public sealed class CsrfProtectionMiddleware
         if (!HasValidOrigin(context))
         {
             await WriteForbiddenAsync(context, "Invalid request origin.").ConfigureAwait(false);
+            return;
+        }
+
+        // SignalR negotiate uses POST but is protected by the authenticated access-token cookie
+        // and the Origin check above. The JS client cannot set the CSRF header on negotiate.
+        if (string.Equals(context.Request.Path.Value, NotificationsHubNegotiatePath, StringComparison.OrdinalIgnoreCase))
+        {
+            await _next(context).ConfigureAwait(false);
             return;
         }
 

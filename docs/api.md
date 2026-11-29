@@ -169,10 +169,66 @@ Responses: checkout returns `{ "paymentId", "checkoutUrl", "status" }`; refund r
 
 Stripe credentials are read from `Stripe__SecretKey` and `Stripe__WebhookSecret`; no card data or secrets are stored in the application database.
 
+## Notification endpoints (Phase 7)
+
+Base: `/api/v1/notifications`
+
+| Method | Path | Description | Auth / Notes |
+| --- | --- | --- | --- |
+| GET | `` | Lists the current user's in-app notifications, newest first | Owner only; `page` and `pageSize` (max 100); `200 OK` |
+| GET | `/preferences` | Returns the current user's notification preferences | Owner only; returns defaults when none saved; `200 OK` |
+| PUT | `/preferences` | Creates or updates email/SMS/in-app and reminder preferences | Owner only; CSRF required; `200 OK` |
+| POST | `/{id}/read` | Marks one notification as read | Owner only; CSRF required; `204 No Content` |
+
+Notification responses include `id`, `userId`, `channel`, `title`, `message`, `status`, `createdAtUtc`, `sentAtUtc`, `readAtUtc`, `relatedEntityType`, and `relatedEntityId`. Preference updates accept `{ "emailEnabled": true, "smsEnabled": false, "inAppEnabled": true, "reminder24hEnabled": true, "reminder2hEnabled": true }`.
+
+Delivery is preference-aware and channel-based: email uses `IEmailSender`, SMS uses `ISmsSender` (logging implementation by default), and in-app notifications are persisted and pushed over SignalR. Notification delivery failures are recorded on the in-app record and do not fail the originating request.
+
+## Real-time notifications (Phase 7)
+
+Authenticated SignalR hub: `/api/v1/hubs/notifications`.
+
+The hub uses the same HttpOnly access-token cookie as the REST API. On connect, the user is added to `user:{userId}` and, when the user is linked to a provider, `provider:{providerId}`. The server sends the `notificationReceived` event with the notification payload to the user group.
+
+SignalR `negotiate` is a POST, so the CSRF middleware validates the Origin/Referer but does not require the double-submit token for that single path. When Redis is configured, the hub uses the StackExchange.Redis backplane so events reach clients connected to any API instance.
+
+## Scheduled jobs (Phase 7, internal)
+
+Hangfire runs these idempotent recurring jobs when a PostgreSQL connection string is configured; the dashboard is mounted at `/hangfire` and is restricted to `Admin` users:
+
+| Job | Schedule | Purpose |
+| --- | --- | --- |
+| `expire-slot-holds` | Every minute | Expires stale holds and held appointments, then invalidates availability caches |
+| `process-outbox` | Every minute | Publishes pending integration events from `OutboxMessages` in batches |
+| `appointment-reminders` | Every minute | Schedules and sends 24-hour and 2-hour reminders with duplicate suppression |
+| `mark-no-shows` | Hourly | Marks confirmed appointments past their end time plus the grace window as `NoShow` |
+| `cleanup-expired-data` | Daily | Removes expired refresh tokens and aged audit, notification, and outbox records |
+
+Domain events are written to `OutboxMessages` in the same database transaction as the originating change. The outbox processor publishes them afterwards, so notification delivery is retry-safe and cannot be lost on a process crash between commit and dispatch.
+
+## Medical notes and attachments (Phase 8)
+
+Base: `/api/v1/appointments/{appointmentId}/medical-notes` and `/api/v1/appointments/{appointmentId}/attachments`.
+
+All endpoints enforce resource-based authorization in handlers: patients may read only their own records, doctors only their own patients, clinic managers/receptionists only within their clinic scope, and admins globally. Only doctors, clinic managers, and admins may write notes or upload files. Every create, update, archive, list, and download is written to the audit log without note content or file names.
+
+| Method | Path | Description | Auth / Notes |
+| --- | --- | --- | --- |
+| POST | `/medical-notes` | Creates an encrypted note | Write access; CSRF required; `201 Created` |
+| GET | `/medical-notes` | Lists notes for an appointment | Read access; `page`/`pageSize` (max 100); decrypted for authorized caller |
+| GET | `/medical-notes/{noteId}` | Reads one note | Read access; decrypted for authorized caller |
+| PUT | `/medical-notes/{noteId}` | Updates a note | Write access; CSRF required |
+| DELETE | `/medical-notes/{noteId}` | Archives a note | Write access; CSRF required; `204 No Content` |
+| POST | `/attachments` | Uploads an encrypted attachment | Multipart `file`; CSRF required; `Idempotency-Key`; `201 Created` |
+| GET | `/attachments` | Lists attachment metadata | Read access; file names decrypted for authorized caller |
+| GET | `/attachments/{attachmentId}/download-url` | Creates a short-lived signed URL | Read access; `10` minute lifetime by default |
+| GET | `/attachments/{attachmentId}/content?expires=...&signature=...` | Downloads decrypted content | Signed URL must be unexpired and unmodified; `403` on tampering/expiry |
+| DELETE | `/attachments/{attachmentId}` | Archives an attachment and deletes stored bytes | Write access; CSRF required; `204 No Content` |
+
+Uploads are limited to `10,000,000` bytes and validated against an extension/MIME/magic-byte allow-list (`.pdf`, `.png`, `.jpg`, `.jpeg`, `.docx`). Files are scanned through `IVirusScanner` (a no-op hook is registered by default), encrypted with AES-GCM before storage, given random storage keys outside the web root, and served only through the authorized content endpoint. Repeating an upload with the same `Idempotency-Key` returns the original attachment metadata.
+
 ## Planned endpoint groups (upcoming phases)
 
-- **Admin:** reports, audit logs, user and clinic management
-- **Notifications:** in-app alerts, reminders, and notification preferences
-- **Medical records:** encrypted notes and authorized file attachments
+- **Admin:** reports, audit logs, user and clinic management (Phase 9)
 
 Detailed request/response contracts will be added/expanded alongside each feature (each feature requires validator, handler, unit test, and an API doc entry).
