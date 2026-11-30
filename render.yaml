@@ -1,0 +1,102 @@
+services:
+  - type: web
+    name: clinicbook-platform
+    runtime: docker
+    dockerfilePath: ./docker/Dockerfile.api
+    dockerContext: .
+    plan: free
+    region: oregon
+    branch: main
+    autoDeploy: true
+    healthCheckPath: /health/live
+    envVars:
+      - key: ASPNETCORE_ENVIRONMENT
+        value: Production
+      - key: ASPNETCORE_URLS
+        value: http://+:8080
+      - key: ReverseProxy__TrustForwardedHeaders
+        value: true
+      - key: Database__ApplyMigrationsOnStartup
+        value: true
+
+      # Neon Postgres free-tier connection string (enter it when prompted by Render).
+      - key: ConnectionStrings__Default
+        sync: false
+
+      # Upstash Redis free-tier connection string, e.g. rediss://default:PASSWORD@HOST:6379.
+      - key: Redis__Connection
+        sync: false
+
+      # Set these to the final Render service URL. If the service name changes, update all three.
+      - key: Jwt__Issuer
+        value: "https://clinicbook-platform.onrender.com"
+      - key: Jwt__Audience
+        value: clinicbook-api
+      - key: Cors__AllowedOrigins
+        value: "https://clinicbook-platform.onrender.com"
+      - key: Stripe__SuccessUrl
+        value: "https://clinicbook-platform.onrender.com/booking/success?session={CHECKOUT_SESSION_ID}"
+      - key: Stripe__CancelUrl
+        value: "https://clinicbook-platform.onrender.com/booking/cancelled"
+
+      # Render generates secure random values; keep them stable for the life of the service.
+      - key: Jwt__SigningKey
+        generateValue: true
+      - key: Encryption__Key
+        generateValue: true
+
+      - key: Jwt__AccessTokenMinutes
+        value: 15
+      - key: Jwt__RefreshTokenDays
+        value: 14
+      - key: AuthCookies__Secure
+        value: true
+      - key: AuthCookies__AccessTokenName
+        value: cb_access
+      - key: AuthCookies__RefreshTokenName
+        value: cb_refresh
+      - key: AuthCookies__CsrfCookieName
+        value: cb_csrf
+      - key: AuthCookies__CsrfHeaderName
+        value: X-CSRF-TOKEN
+
+      - key: Stripe__SecretKey
+        sync: false
+      - key: Stripe__WebhookSecret
+        sync: false
+      - key: Stripe__PublishableKey
+        sync: false
+
+      - key: Smtp__Host
+        sync: false
+      - key: Smtp__Port
+        value: 587
+      - key: Smtp__Username
+        sync: false
+      - key: Smtp__Password
+        sync: false
+      - key: Smtp__FromAddress
+        value: no-reply@clinicbook-platform.onrender.com
+      - key: Smtp__FromName
+        value: ClinicBook
+
+      - key: Notifications__EmailEnabled
+        value: false
+      - key: Notifications__SmsEnabled
+        value: false
+      - key: Notifications__InAppEnabled
+        value: true
+      - key: Reminders__Enabled
+        value: true
+
+      - key: Storage__Provider
+        value: Local
+      - key: Storage__LocalPath
+        value: /app/uploads
+
+      - key: Booking__MinimumNoticeMinutes
+        value: 60
+      - key: Booking__MaximumAdvanceDays
+        value: 60
+      - key: Booking__HoldMinutes
+        value: 10

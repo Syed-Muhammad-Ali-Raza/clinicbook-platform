@@ -50,7 +50,8 @@ The Playwright test mocks the API, so it does not require a running backend. It 
 
 ## Deployment
 
-- Docker: `docker/Dockerfile.web` builds the SPA and serves it from nginx with SPA fallback and security headers.
-- GitHub Pages: `.github/workflows/pages.yml` builds with `VITE_BASE_PATH=/clinicbook-platform/`; `404.html` and `spa-redirect.js` preserve deep links.
+- Same-origin full stack (recommended): `docker/Dockerfile.api` builds the SPA and API into one image; the API serves `/assets`, SPA deep links, `/api/v1`, and SignalR from one origin. This preserves HttpOnly cookies and the `cb_csrf` double-submit flow.
+- Standalone SPA: `docker/Dockerfile.web` builds the SPA and serves it from nginx with SPA fallback and security headers. Point `VITE_API_BASE_URL` at an API that supports cross-origin cookies and CSRF.
+- GitHub Pages: `.github/workflows/pages.yml` builds with `VITE_BASE_PATH=/clinicbook-platform/`; `404.html` and `spa-redirect.js` preserve deep links. Pages needs a separately hosted API URL and is not the recommended production path.
 
-See the root [README.md](../../README.md) and [API docs](../../docs/api.md).
+See the root [README.md](../../README.md), [free deployment guide](../../docs/deployment.md), and [API docs](../../docs/api.md).

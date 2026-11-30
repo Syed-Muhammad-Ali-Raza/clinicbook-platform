@@ -8,6 +8,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Added
+- Free full-stack deployment blueprint for Render, Neon Postgres, and Upstash Redis in `render.yaml` and `docs/deployment.md`.
+- Single-origin production image that builds the Vite SPA into `docker/Dockerfile.api` and serves SPA routes from ASP.NET Core with an HTML-specific content security policy.
+- Optional startup EF Core migrations and reverse-proxy forwarded-header support for hosted deployments.
 - README screenshot gallery with in-repo product UI previews for provider search, booking/checkout, doctor scheduling, and admin analytics.
 - Phase 1 (Foundation): initial solution structure following Clean Architecture (`Domain`, `Application`, `Infrastructure`, `Api`) with test projects.
 - Central package management (`Directory.Packages.props`), shared build props, `.editorconfig`, and repository hygiene files.

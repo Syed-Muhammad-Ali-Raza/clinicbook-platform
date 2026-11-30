@@ -7,13 +7,21 @@ using ClinicBook.Application;
 using ClinicBook.Application.Common.Interfaces;
 using ClinicBook.Infrastructure;
 using ClinicBook.Infrastructure.Jobs;
+using ClinicBook.Infrastructure.Persistence;
 using Hangfire;
 using Hangfire.PostgreSql;
 using HealthChecks.UI.Client;
 using Microsoft.AspNetCore.Diagnostics.HealthChecks;
+using Microsoft.AspNetCore.HttpOverrides;
+using Microsoft.EntityFrameworkCore;
 using Serilog;
 
 var builder = WebApplication.CreateBuilder(args);
+
+var webRootPath = builder.Environment.WebRootPath ?? Path.Combine(builder.Environment.ContentRootPath, "wwwroot");
+var spaIndexPath = Path.Combine(webRootPath, "index.html");
+var spaEnabled = File.Exists(spaIndexPath);
+var trustForwardedHeaders = builder.Configuration.GetValue<bool>("ReverseProxy:TrustForwardedHeaders");
 
 builder.Host.UseSerilog((context, services, configuration) => configuration
     .ReadFrom.Configuration(context.Configuration)
@@ -23,6 +31,24 @@ builder.Host.UseSerilog((context, services, configuration) => configuration
     .Enrich.WithThreadId()
     .Enrich.WithCorrelationId()
     .WriteTo.Console(formatProvider: System.Globalization.CultureInfo.InvariantCulture));
+
+if (trustForwardedHeaders)
+{
+    builder.Services.Configure<ForwardedHeadersOptions>(options =>
+    {
+        options.ForwardedHeaders = ForwardedHeaders.XForwardedFor | ForwardedHeaders.XForwardedProto;
+        options.KnownNetworks.Clear();
+        options.KnownProxies.Clear();
+        options.RequireHeaderSymmetry = false;
+    });
+}
+
+builder.Services.AddHsts(options =>
+{
+    options.MaxAge = TimeSpan.FromDays(365);
+    options.IncludeSubDomains = true;
+    options.Preload = false;
+});
 
 builder.Services.AddApplication();
 builder.Services.AddInfrastructure(builder.Configuration);
@@ -166,6 +192,11 @@ if (hangfireEnabled)
 
 var app = builder.Build();
 
+if (trustForwardedHeaders)
+{
+    app.UseForwardedHeaders();
+}
+
 app.UseMiddleware<SecurityHeadersMiddleware>();
 app.UseMiddleware<CorrelationIdMiddleware>();
 app.UseMiddleware<ExceptionHandlingMiddleware>();
@@ -180,6 +211,12 @@ else
 {
     app.UseHsts();
     app.UseHttpsRedirection();
+}
+
+if (spaEnabled)
+{
+    app.UseDefaultFiles();
+    app.UseStaticFiles();
 }
 
 app.UseRouting();
@@ -222,6 +259,36 @@ app.MapHealthChecks("/health/ready", new HealthCheckOptions
     Predicate = check => check.Tags.Contains("ready"),
     ResponseWriter = UIResponseWriter.WriteHealthCheckUIResponse
 }).AllowAnonymous();
+
+if (spaEnabled)
+{
+    app.MapFallback(async context =>
+    {
+        var path = context.Request.Path.Value ?? string.Empty;
+        var isReservedPath = path.StartsWith("/api", StringComparison.OrdinalIgnoreCase)
+                             || path.StartsWith("/health", StringComparison.OrdinalIgnoreCase)
+                             || path.StartsWith("/hangfire", StringComparison.OrdinalIgnoreCase)
+                             || path.StartsWith("/swagger", StringComparison.OrdinalIgnoreCase);
+
+        if (isReservedPath || (!HttpMethods.IsGet(context.Request.Method) && !HttpMethods.IsHead(context.Request.Method)))
+        {
+            context.Response.StatusCode = StatusCodes.Status404NotFound;
+            return;
+        }
+
+        context.Response.ContentType = "text/html; charset=utf-8";
+        await context.Response.SendFileAsync(spaIndexPath);
+    });
+}
+
+var applyMigrations = builder.Configuration.GetValue<bool>("Database:ApplyMigrationsOnStartup");
+if (applyMigrations && !useInMemoryDatabase && !string.IsNullOrWhiteSpace(dbConnection))
+{
+    app.Logger.LogInformation("Applying database migrations on startup.");
+    await using var scope = app.Services.CreateAsyncScope();
+    var dbContext = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+    await dbContext.Database.MigrateAsync();
+}
 
 app.Run();
 

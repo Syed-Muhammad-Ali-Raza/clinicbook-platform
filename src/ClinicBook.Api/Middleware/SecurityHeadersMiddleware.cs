@@ -1,3 +1,6 @@
+using Microsoft.AspNetCore.Hosting;
+using Microsoft.Extensions.Hosting;
+
 namespace ClinicBook.Api.Middleware;
 
 /// <summary>
@@ -5,10 +8,28 @@ namespace ClinicBook.Api.Middleware;
 /// </summary>
 public sealed class SecurityHeadersMiddleware
 {
+    private const string ApiCsp = "default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'";
+    private const string SpaCsp = "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; " +
+                                 "img-src 'self' data: https:; font-src 'self' data:; connect-src 'self' wss:; " +
+                                 "object-src 'none'; base-uri 'self'; " +
+                                 "form-action 'self' https://checkout.stripe.com https://*.stripe.com; " +
+                                 "frame-ancestors 'none'; " +
+                                 "navigate-to 'self' https://checkout.stripe.com https://*.stripe.com";
+    private const string DevelopmentHtmlCsp = "default-src 'self'; script-src 'self' 'unsafe-inline'; " +
+                                              "style-src 'self' 'unsafe-inline'; img-src 'self' data: https:; " +
+                                              "font-src 'self' data:; connect-src 'self' ws: wss:; " +
+                                              "object-src 'none'; base-uri 'self'; form-action 'self'; " +
+                                              "frame-ancestors 'none'";
+
     private readonly RequestDelegate _next;
+    private readonly IWebHostEnvironment _environment;
 
     /// <summary>Initializes a new instance of the <see cref="SecurityHeadersMiddleware"/> class.</summary>
-    public SecurityHeadersMiddleware(RequestDelegate next) => _next = next;
+    public SecurityHeadersMiddleware(RequestDelegate next, IWebHostEnvironment environment)
+    {
+        _next = next;
+        _environment = environment;
+    }
 
     /// <summary>Invokes the middleware.</summary>
     public async Task InvokeAsync(HttpContext context)
@@ -24,14 +45,21 @@ public sealed class SecurityHeadersMiddleware
             headers["Permissions-Policy"] = "geolocation=(), microphone=(), camera=(), payment=()";
             headers["Cross-Origin-Opener-Policy"] = "same-origin";
             headers["Cross-Origin-Resource-Policy"] = "same-origin";
-            if (!headers.ContainsKey("Content-Security-Policy"))
-            {
-                // Strict baseline; Swagger in development may need relaxed CSP, but Swagger is dev-only.
-                headers["Content-Security-Policy"] = "default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'";
-            }
+            headers["Content-Security-Policy"] = BuildCsp(context.Response.ContentType);
             return Task.CompletedTask;
         });
 
         await _next(context).ConfigureAwait(false);
+    }
+
+    private string BuildCsp(string? contentType)
+    {
+        var isHtml = contentType?.StartsWith("text/html", StringComparison.OrdinalIgnoreCase) == true;
+        if (_environment.IsDevelopment() && isHtml)
+        {
+            return DevelopmentHtmlCsp;
+        }
+
+        return isHtml ? SpaCsp : ApiCsp;
     }
 }

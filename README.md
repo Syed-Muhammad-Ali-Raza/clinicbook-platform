@@ -82,7 +82,19 @@ See [`docs/SPEC.md`](docs/SPEC.md) and [`docs/architecture.md`](docs/architectur
    - Redis: `localhost:6379`
    - Web: `http://localhost:5173` (Vite dev server with `/api` proxy to the API)
 
-The production web image is built from `docker/Dockerfile.web`, and the GitHub Pages deployment builds the SPA from `src/clinicbook-web`.
+The production web image is built from `docker/Dockerfile.web`. For a single-container deployment, `docker/Dockerfile.api` builds both the API and the Vite SPA and serves them from the same origin.
+
+## Free Full-Stack Deployment
+
+A free public deployment is configured in [`render.yaml`](render.yaml) and documented in [`docs/deployment.md`](docs/deployment.md):
+
+- **App:** Render free Docker web service (API + SPA + Hangfire on one origin)
+- **Database:** Neon free PostgreSQL
+- **Cache/locks:** Upstash free Redis
+- **Payments:** Stripe test mode
+- **URL:** `https://clinicbook-platform.onrender.com` (if the Render name is available)
+
+Create a Render Blueprint from this repository, fill the prompted secrets, and Render builds and deploys every push to `main`. EF Core migrations run on startup.
 
 ## Local Development (without Docker for API)
 
@@ -144,7 +156,8 @@ Test projects:
 - OpenAPI spec: `/swagger/v1/swagger.json`
 - Health: `/health/live`, `/health/ready`
 - Web client source: [`src/clinicbook-web`](src/clinicbook-web/README.md)
-- Project site (GitHub Pages, SPA): `https://syed-muhammad-ali-raza.github.io/clinicbook-platform/`
+- Public app: `https://clinicbook-platform.onrender.com`
+- Free deployment guide: [`docs/deployment.md`](docs/deployment.md)
 
 
 ## Security Summary
