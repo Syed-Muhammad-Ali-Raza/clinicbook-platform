@@ -9,11 +9,12 @@ The ClinicBook API is a RESTful HTTP API built with ASP.NET Core.
 - **Errors:** RFC 7807 Problem Details (`application/problem+json`) with a `traceId`
 - **Docs UI (development):** `/swagger`
 - **OpenAPI spec:** `/swagger/v1/swagger.json`
-- **Project site (GitHub Pages SPA):** https://syed-muhammad-ali-raza.github.io/clinicbook-platform/
+- **Public app (same-origin SPA + API):** https://clinicbook-platform.onrender.com
+- **Deployed API base URL:** `https://clinicbook-platform.onrender.com/api/v1`
 
 ## Authentication & session (Phase 2)
 
-- **Session model:** HttpOnly cookie-based JWT. Tokens are never returned in response bodies for storage in browser JS storage.
+- **Session model:** HttpOnly cookie-based JWT. Tokens are never returned in response bodies for storage in browser JS storage. In the deployed app, the SPA and API share one origin, so cookies, CSRF, and SignalR work without cross-site exceptions.
   - Access token cookie: `cb_access` (HttpOnly, Secure in non-dev, `SameSite=Strict`, `Path=/api`, short-lived; ~15 min)
   - Refresh token cookie: `cb_refresh` (HttpOnly, Secure in non-dev, `SameSite=Strict`, `Path=/api/v1/auth`, longer-lived; ~14 days)
   - CSRF cookie: `cb_csrf` (readable by client for double-submit; `Path=/`)

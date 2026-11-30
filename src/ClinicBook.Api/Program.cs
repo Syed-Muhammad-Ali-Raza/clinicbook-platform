@@ -13,7 +13,6 @@ using Hangfire.PostgreSql;
 using HealthChecks.UI.Client;
 using Microsoft.AspNetCore.Diagnostics.HealthChecks;
 using Microsoft.AspNetCore.HttpOverrides;
-using Microsoft.EntityFrameworkCore;
 using Serilog;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -284,9 +283,7 @@ if (spaEnabled)
 var applyMigrations = builder.Configuration.GetValue<bool>("Database:ApplyMigrationsOnStartup");
 if (applyMigrations && !useInMemoryDatabase && !string.IsNullOrWhiteSpace(dbConnection))
 {
-    await using var scope = app.Services.CreateAsyncScope();
-    var dbContext = scope.ServiceProvider.GetRequiredService<AppDbContext>();
-    await dbContext.Database.MigrateAsync();
+    await app.Services.ApplyMigrationsAsync().ConfigureAwait(false);
 }
 
 app.Run();

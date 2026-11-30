@@ -42,8 +42,8 @@ jobs:
           npm ci
           npm run build
 
-      - name: Publish (placeholder)
-        run: echo "Add staging deployment steps (container registry, Azure, migrations) in later phases."
+      - name: Deployment note
+        run: echo "The free full-stack Render Blueprint deploys main automatically; see render.yaml and docs/deployment.md."
 
   deploy-production:
     name: Deploy Production
@@ -75,5 +75,5 @@ jobs:
           npm ci
           npm run build
 
-      - name: Publish (placeholder)
-        run: echo "Add production deployment steps with manual approval, image publish, and migrations in later phases."
+      - name: Deployment note
+        run: echo "Production is deployed by the Render Blueprint after a tagged release; see render.yaml and docs/deployment.md."
