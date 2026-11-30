@@ -43,6 +43,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Phase 8: encrypted attachment uploads with extension/MIME/magic-byte validation, a virus-scan hook, idempotency keys, random storage keys, and short-lived signed download URLs.
 - API documentation entries for notification, SignalR, scheduled-job, medical note, and attachment features.
 - Phase 7/8 persistence: `Phase7NotificationsAndMedicalRecords` EF Core migration covering the outbox, notifications, preferences, reminders, encrypted notes, and attachments.
+- Phase 9 (Admin dashboard & reports): admin-only overview KPIs plus revenue, no-show, and utilization reports with UTC windows, clinic/provider scoping, currency-aware totals, and timezone-aware capacity calculations.
+- Phase 9: searchable audit-log and user-directory endpoints with pagination, validation, and audit entries for sensitive reads.
+- Phase 9: identity-backed user management for role replacement, clinic scope, and disabling accounts (including refresh-token revocation and self-modification protection).
+- Phase 9: admin clinic update and soft-delete commands with validators, concurrency-safe persistence, and audit entries.
+- Phase 9 tests and API docs: application handler/validator tests, API integration tests for admin authorization/CSRF/report/management flows, and complete `/api/v1/admin` documentation.
 
 ### Fixed
 - Guarded SMS log argument evaluation and suppressed the `LoggerMessage` analyzer warning so `CA1873` no longer fails the Release/CD build.

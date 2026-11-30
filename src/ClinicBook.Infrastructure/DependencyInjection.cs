@@ -11,6 +11,7 @@ using ClinicBook.Infrastructure.Outbox;
 using ClinicBook.Infrastructure.Payments;
 using ClinicBook.Infrastructure.Persistence;
 using ClinicBook.Infrastructure.Persistence.Repositories;
+using ClinicBook.Infrastructure.Reports;
 using ClinicBook.Infrastructure.Security;
 using ClinicBook.Infrastructure.Storage;
 using ClinicBook.Infrastructure.Time;
@@ -127,6 +128,8 @@ public static class DependencyInjection
         services.AddScoped<IAuthCookieManager, AuthCookieManager>();
         services.AddScoped<IHostEnvironmentAdapter, HostEnvironmentAdapter>();
         services.AddScoped<IAuthService, AuthService>();
+        services.AddScoped<IAdminUserService, AdminUserService>();
+        services.AddScoped<IAdminReportService, AdminReportService>();
         services.AddScoped<IUserContactService, UserContactService>();
         services.AddScoped<ISmsSender, LoggingSmsSender>();
         services.AddScoped<INotificationService, NotificationService>();

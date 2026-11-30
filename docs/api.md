@@ -227,8 +227,62 @@ All endpoints enforce resource-based authorization in handlers: patients may rea
 
 Uploads are limited to `10,000,000` bytes and validated against an extension/MIME/magic-byte allow-list (`.pdf`, `.png`, `.jpg`, `.jpeg`, `.docx`). Files are scanned through `IVirusScanner` (a no-op hook is registered by default), encrypted with AES-GCM before storage, given random storage keys outside the web root, and served only through the authorized content endpoint. Repeating an upload with the same `Idempotency-Key` returns the original attachment metadata.
 
-## Planned endpoint groups (upcoming phases)
+## Admin endpoints (Phase 9)
 
-- **Admin:** reports, audit logs, user and clinic management (Phase 9)
+Base: `/api/v1/admin`
 
-Detailed request/response contracts will be added/expanded alongside each feature (each feature requires validator, handler, unit test, and an API doc entry).
+All endpoints require authentication and the `Admin` role. Handlers repeat the role check through `IAuthorizedRequest`, and report/user/clinic queries additionally enforce the caller's clinic scope when the caller has one. Unsafe methods require CSRF protection. Report reads, user-directory searches, user updates, and clinic mutations are written to `AuditLogs` without storing personal, medical, or token data in the audit details.
+
+### Reports
+
+| Method | Path | Description | Auth / Notes |
+| --- | --- | --- | --- |
+| GET | `/reports/overview` | Dashboard KPIs (revenue by currency, bookings, completed appointments, utilization, no-show rate) | Admin; `200 OK` |
+| GET | `/reports/revenue` | Revenue totals and daily points grouped by ISO currency | Admin; `200 OK` |
+| GET | `/reports/no-shows` | Completed/no-show counts and rate | Admin; `200 OK` |
+| GET | `/reports/utilization` | Booked versus available provider minutes | Admin; `200 OK` |
+
+Common query parameters:
+
+- `fromUtc`, `toUtc`: optional ISO-8601 UTC instants. When omitted, the window defaults to the last 30 days ending now. `toUtc` must be after `fromUtc`, and the window cannot exceed 365 days.
+- `clinicId`: optional clinic filter. A clinic-scoped caller cannot request another clinic.
+- `providerId`: supported by `/reports/utilization` only.
+
+Report semantics:
+
+- Revenue uses succeeded/partially-refunded/refunded payments whose `PaidAtUtc` falls inside the window and whose appointment belongs to the selected clinic. Amounts are grouped by currency; no FX conversion is performed. `netMinor = grossMinor - refundedMinor`.
+- No-show rate is `noShows / (completed + noShows) * 100`, rounded to two decimals, and is `0` when there are no finalized appointments.
+- Utilization is `bookedMinutes / availableMinutes * 100`. `availableMinutes` is derived from active provider working schedules minus breaks, time off, and clinic holidays, converted from each clinic's IANA time zone to UTC. Values above 100 are possible if overbooking occurs.
+
+### Audit trail
+
+| Method | Path | Description | Auth / Notes |
+| --- | --- | --- | --- |
+| GET | `/audit-logs` | Searches the audit trail | Admin; paged; `200 OK` |
+
+Filters: `fromUtc`, `toUtc`, `userId`, `action` (prefix match), `outcome`, `entityType`, `entityId`, `page`, `pageSize` (maximum 100). Responses use `PagedResult<AuditLogDto>` with `items`, `totalCount`, `page`, `pageSize`, `totalPages`, `hasNextPage`, and `hasPreviousPage`.
+
+### User management
+
+| Method | Path | Description | Auth / Notes |
+| --- | --- | --- | --- |
+| GET | `/users` | Lists identity users | Admin; paged; `200 OK` |
+| PUT | `/users/{id}` | Replaces roles and updates clinic scope/active state | Admin; CSRF required; `200 OK` |
+
+`GET /users` filters: `search` (email/first/last name), `role`, `clinicId`, `isActive`, `page`, `pageSize`. `isActive=false` returns soft-deleted users; omitting it returns active users only.
+
+`PUT /users/{id}` body: `{ "roles": ["Patient"], "clinicId": null, "isActive": true }`. Roles must be non-empty, unique, and one of `Admin`, `ClinicManager`, `Doctor`, `Receptionist`, `Patient`. Administrators cannot modify their own account through this endpoint. Disabling a user revokes all active refresh tokens.
+
+### Clinic management
+
+| Method | Path | Description | Auth / Notes |
+| --- | --- | --- | --- |
+| PUT | `/clinics/{id}` | Updates clinic profile and active state | Admin; CSRF required; `200 OK` |
+| DELETE | `/clinics/{id}` | Soft-deletes a clinic | Admin; CSRF required; `204 No Content` |
+
+`PUT /clinics/{id}` body: `{ "name", "address?", "phone?", "email?", "timeZone", "isActive" }`. Unknown clinics return `404`.
+
+### Errors
+
+- `400` for invalid report windows, page sizes, roles, or clinic fields.
+- `401` unauthenticated, `403` non-admin/out-of-scope/CSRF failure, `404` unknown clinic/user, `409` concurrency conflict on clinic updates/deletes.
