@@ -31,32 +31,33 @@ public sealed class SecurityHeadersMiddleware
     /// <summary>Invokes the middleware.</summary>
     public async Task InvokeAsync(HttpContext context)
     {
-        context.Response.OnStarting(() =>
-        {
-            var headers = context.Response.Headers;
-            headers.Remove("Server");
-            headers.Remove("X-Powered-By");
-            headers["X-Content-Type-Options"] = "nosniff";
-            headers["X-Frame-Options"] = "DENY";
-            headers["Referrer-Policy"] = "strict-origin-when-cross-origin";
-            headers["Permissions-Policy"] = "geolocation=(), microphone=(), camera=(), payment=()";
-            headers["Cross-Origin-Opener-Policy"] = "same-origin";
-            headers["Cross-Origin-Resource-Policy"] = "same-origin";
-            headers["Content-Security-Policy"] = BuildCsp(context.Response.ContentType);
-            return Task.CompletedTask;
-        });
+        var headers = context.Response.Headers;
+        headers.Remove("Server");
+        headers.Remove("X-Powered-By");
+        headers["X-Content-Type-Options"] = "nosniff";
+        headers["X-Frame-Options"] = "DENY";
+        headers["Referrer-Policy"] = "strict-origin-when-cross-origin";
+        headers["Permissions-Policy"] = "geolocation=(), microphone=(), camera=(), payment=()";
+        headers["Cross-Origin-Opener-Policy"] = "same-origin";
+        headers["Cross-Origin-Resource-Policy"] = "same-origin";
+        headers["Content-Security-Policy"] = BuildCsp(context.Request.Path.Value ?? string.Empty);
 
         await _next(context).ConfigureAwait(false);
     }
 
-    private string BuildCsp(string? contentType)
+    private string BuildCsp(string path)
     {
-        var isHtml = contentType?.StartsWith("text/html", StringComparison.OrdinalIgnoreCase) == true;
-        if (_environment.IsDevelopment() && isHtml)
+        var isSwagger = path.StartsWith("/swagger", StringComparison.OrdinalIgnoreCase);
+        var isApiLike = isSwagger
+                        || path.StartsWith("/api", StringComparison.OrdinalIgnoreCase)
+                        || path.StartsWith("/health", StringComparison.OrdinalIgnoreCase)
+                        || path.StartsWith("/hangfire", StringComparison.OrdinalIgnoreCase);
+
+        if (!isApiLike)
         {
-            return DevelopmentHtmlCsp;
+            return _environment.IsDevelopment() ? DevelopmentHtmlCsp : SpaCsp;
         }
 
-        return isHtml ? SpaCsp : ApiCsp;
+        return _environment.IsDevelopment() && isSwagger ? DevelopmentHtmlCsp : ApiCsp;
     }
 }

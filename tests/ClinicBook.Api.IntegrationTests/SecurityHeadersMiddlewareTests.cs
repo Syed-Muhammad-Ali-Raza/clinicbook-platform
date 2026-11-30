@@ -10,23 +10,16 @@ namespace ClinicBook.Api.IntegrationTests;
 public sealed class SecurityHeadersMiddlewareTests
 {
     [Theory]
-    [InlineData("text/html; charset=utf-8", "script-src 'self'")]
-    [InlineData("application/json", "default-src 'none'")]
-    public async Task SetsCspForResponseType(string contentType, string expectedFragment)
+    [InlineData("/", "script-src 'self'")]
+    [InlineData("/api/v1/providers", "default-src 'none'")]
+    public async Task SetsCspForRequestType(string path, string expectedFragment)
     {
-        var context = new DefaultHttpContext
-        {
-            Response = { Body = new MemoryStream() }
-        };
+        var context = new DefaultHttpContext();
+        context.Request.Path = path;
 
-        var middleware = new SecurityHeadersMiddleware(_ =>
-        {
-            context.Response.ContentType = contentType;
-            return Task.CompletedTask;
-        }, new TestWebHostEnvironment());
+        var middleware = new SecurityHeadersMiddleware(_ => Task.CompletedTask, new TestWebHostEnvironment());
 
         await middleware.InvokeAsync(context);
-        await context.Response.StartAsync();
 
         context.Response.Headers["Content-Security-Policy"].ToString().Should().Contain(expectedFragment);
         context.Response.Headers["X-Content-Type-Options"].ToString().Should().Be("nosniff");

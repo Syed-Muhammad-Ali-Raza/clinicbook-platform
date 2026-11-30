@@ -29,22 +29,7 @@ jobs:
         run: dotnet format ClinicBook.sln --verify-no-changes --verbosity minimal
 
       - name: Build
-        shell: bash
-        run: |
-          set +e
-          set -o pipefail
-          dotnet build ClinicBook.sln --configuration Release --no-restore -warnaserror 2>&1 | tee /tmp/clinicbook-build.log
-          status=${PIPESTATUS[0]}
-          if [ "$status" -ne 0 ]; then
-            {
-              echo "### Build output"
-              echo '```text'
-              head -200 /tmp/clinicbook-build.log
-              echo '```'
-            } >> "$GITHUB_STEP_SUMMARY"
-            head -200 /tmp/clinicbook-build.log | sed 's/^/::error::/'
-            exit "$status"
-          fi
+        run: dotnet build ClinicBook.sln --configuration Release --no-restore -warnaserror
 
       - name: Test
         run: dotnet test ClinicBook.sln --configuration Release --no-build --collect:"XPlat Code Coverage" --logger trx
