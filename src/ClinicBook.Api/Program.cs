@@ -267,7 +267,8 @@ if (spaEnabled)
         var isReservedPath = path.StartsWith("/api", StringComparison.OrdinalIgnoreCase)
                              || path.StartsWith("/health", StringComparison.OrdinalIgnoreCase)
                              || path.StartsWith("/hangfire", StringComparison.OrdinalIgnoreCase)
-                             || path.StartsWith("/swagger", StringComparison.OrdinalIgnoreCase);
+                             || path.StartsWith("/swagger", StringComparison.OrdinalIgnoreCase)
+                             || path.StartsWith("/assets", StringComparison.OrdinalIgnoreCase);
 
         if (isReservedPath || (!HttpMethods.IsGet(context.Request.Method) && !HttpMethods.IsHead(context.Request.Method)))
         {
