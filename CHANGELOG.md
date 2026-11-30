@@ -45,6 +45,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Phase 7/8 persistence: `Phase7NotificationsAndMedicalRecords` EF Core migration covering the outbox, notifications, preferences, reminders, encrypted notes, and attachments.
 
 ### Fixed
+- Guarded SMS log argument evaluation so `CA1873` no longer fails the Release/CD build when information logging is disabled.
 - Outbox event resolution is restricted to known domain event types in the Domain assembly, so a tampered outbox row cannot load arbitrary assemblies.
 - Caching behavior no longer serializes failed `Result` responses (which previously caused 500s when a cacheable query returned 404/400).
 - Integration tests now always use an in-process distributed memory cache instead of attempting to connect to local Redis.

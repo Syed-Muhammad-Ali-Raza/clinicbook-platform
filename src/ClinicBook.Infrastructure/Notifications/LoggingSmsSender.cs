@@ -20,7 +20,11 @@ public sealed partial class LoggingSmsSender : ISmsSender
     public Task SendSmsAsync(string phoneNumber, string message, CancellationToken cancellationToken = default)
     {
         _ = cancellationToken;
-        LogSmsDispatched(_logger, MaskPhone(phoneNumber), message?.Length ?? 0);
+        if (_logger.IsEnabled(LogLevel.Information))
+        {
+            LogSmsDispatched(_logger, MaskPhone(phoneNumber), message?.Length ?? 0);
+        }
+
         return Task.CompletedTask;
     }
 
