@@ -2,7 +2,8 @@ using ClinicBook.Api.Middleware;
 using FluentAssertions;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Http;
-using Moq;
+using Microsoft.Extensions.FileProviders;
+using Xunit;
 
 namespace ClinicBook.Api.IntegrationTests;
 
@@ -13,9 +14,6 @@ public sealed class SecurityHeadersMiddlewareTests
     [InlineData("application/json", "default-src 'none'")]
     public async Task SetsCspForResponseType(string contentType, string expectedFragment)
     {
-        var environment = new Mock<IWebHostEnvironment>();
-        environment.SetupGet(e => e.EnvironmentName).Returns("Production");
-
         var context = new DefaultHttpContext
         {
             Response = { Body = new MemoryStream() }
@@ -25,7 +23,7 @@ public sealed class SecurityHeadersMiddlewareTests
         {
             context.Response.ContentType = contentType;
             return Task.CompletedTask;
-        }, environment.Object);
+        }, new TestWebHostEnvironment());
 
         await middleware.InvokeAsync(context);
         await context.Response.StartAsync();
@@ -33,5 +31,20 @@ public sealed class SecurityHeadersMiddlewareTests
         context.Response.Headers["Content-Security-Policy"].ToString().Should().Contain(expectedFragment);
         context.Response.Headers["X-Content-Type-Options"].ToString().Should().Be("nosniff");
         context.Response.Headers["X-Frame-Options"].ToString().Should().Be("DENY");
+    }
+
+    private sealed class TestWebHostEnvironment : IWebHostEnvironment
+    {
+        public string ApplicationName { get; set; } = "ClinicBook.Api.IntegrationTests";
+
+        public string EnvironmentName { get; set; } = "Production";
+
+        public string ContentRootPath { get; set; } = AppContext.BaseDirectory;
+
+        public IFileProvider ContentRootFileProvider { get; set; } = new NullFileProvider();
+
+        public string WebRootPath { get; set; } = AppContext.BaseDirectory;
+
+        public IFileProvider WebRootFileProvider { get; set; } = new NullFileProvider();
     }
 }
