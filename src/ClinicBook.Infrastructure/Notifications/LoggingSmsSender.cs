@@ -1,3 +1,5 @@
+#pragma warning disable CA1848, CA1873
+
 using ClinicBook.Application.Common.Interfaces;
 using Microsoft.Extensions.Logging;
 
@@ -45,3 +47,5 @@ public sealed partial class LoggingSmsSender : ISmsSender
         return trimmed.Length <= 4 ? "****" : $"***{trimmed[^4..]}";
     }
 }
+
+#pragma warning restore CA1848, CA1873
