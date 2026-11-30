@@ -1,10 +1,56 @@
-# ClinicBook Web (Frontend)
+# ClinicBook Web
 
-React + TypeScript + Vite frontend for ClinicBook.
+React 18 + TypeScript + Vite single-page application for ClinicBook (Phase 10).
 
-**Status:** Planned for Phase 10. This placeholder exists to reserve the project structure.
+## Features
 
-This folder currently contains a static placeholder site (`index.html`) published via GitHub Pages by `.github/workflows/pages.yml`.
+- Auth screens: login with MFA challenge, registration, email verification, forgot/reset password
+- Provider search with filters and pagination, provider profiles, weekly schedule, and live slot selection
+- Booking wizard: slot hold + Stripe checkout handoff plus success/cancellation pages
+- Patient dashboard, appointment list/detail, cancel/reschedule, medical notes, and attachments
+- Doctor dashboard: working hours, availability preview, and time-off management
+- Admin panel: KPI overview, revenue/no-show/utilization reports, audit trail, and user management
+- Notification center with preferences and authenticated SignalR updates
+- Responsive WCAG-minded layout: skip links, visible focus, semantic tables/forms, status roles, reduced motion
 
-See the root [README.md](../../README.md) and [AGENTS.md](../../AGENTS.md) for the implementation roadmap.
+## Security model
 
+No token is written to JavaScript storage. The API sets `cb_access` and `cb_refresh` as HttpOnly cookies, and the client uses `credentials: 'include'` (via axios `withCredentials`). Before every state-changing request the client calls `GET /api/v1/auth/csrf`, reads the readable `cb_csrf` cookie, and echoes it in `X-CSRF-TOKEN`. Auth state is learned only from `GET /api/v1/auth/me`.
+
+## Local development
+
+```bash
+npm ci
+npm run dev
+```
+
+The dev server runs on `http://localhost:5173` and proxies `/api` to `http://localhost:8080`.
+
+Environment variables (all optional locally):
+
+| Variable               | Default                                   | Purpose                                                      |
+| ---------------------- | ----------------------------------------- | ------------------------------------------------------------ |
+| `VITE_API_BASE_URL`    | `/api/v1`                                 | API base path                                                |
+| `VITE_SIGNALR_HUB_URL` | `${VITE_API_BASE_URL}/hubs/notifications` | Notification hub                                             |
+| `VITE_BASE_PATH`       | `/`                                       | Vite deploy base (GitHub Pages uses `/clinicbook-platform/`) |
+
+## Scripts
+
+| Command                | Description                                            |
+| ---------------------- | ------------------------------------------------------ |
+| `npm run dev`          | Start Vite with API proxy                              |
+| `npm run build`        | Typecheck and build to `dist/`                         |
+| `npm run typecheck`    | TypeScript project references check                    |
+| `npm run lint`         | ESLint with accessibility rules and `--max-warnings 0` |
+| `npm run format:check` | Prettier check                                         |
+| `npm test`             | Vitest + Testing Library with coverage                 |
+| `npm run test:e2e`     | Playwright booking-flow test                           |
+
+The Playwright test mocks the API, so it does not require a running backend. It starts an isolated Vite server on `http://localhost:5199`; set `E2E_BASE_URL` to target an already-running server instead.
+
+## Deployment
+
+- Docker: `docker/Dockerfile.web` builds the SPA and serves it from nginx with SPA fallback and security headers.
+- GitHub Pages: `.github/workflows/pages.yml` builds with `VITE_BASE_PATH=/clinicbook-platform/`; `404.html` and `spa-redirect.js` preserve deep links.
+
+See the root [README.md](../../README.md) and [API docs](../../docs/api.md).

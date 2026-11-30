@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Page not found · ClinicBook</title>
+    <script>
+      // GitHub Pages SPA fallback: preserve the requested route in the query string,
+      // then let spa-redirect.js restore it after index.html loads.
+      var route = location.pathname + location.search + location.hash;
+      var base = location.pathname.replace(/[^/]*$/, '');
+      location.replace(base + 'index.html?' + encodeURIComponent(route));
+    </script>
+  </head>
+  <body>
+    <main>
+      <h1>Page not found</h1>
+      <p>
+        <noscript><a href="./index.html">Return to ClinicBook</a></noscript>
+      </p>
+    </main>
+  </body>
+</html>

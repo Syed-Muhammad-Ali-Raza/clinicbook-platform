@@ -236,6 +236,9 @@ secrets.json
 coverage/
 TestResults/
 *.trx
+playwright-report/
+test-results/
+*.tsbuildinfo
 
 # OS
 .DS_Store

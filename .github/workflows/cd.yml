@@ -26,8 +26,21 @@ jobs:
         with:
           dotnet-version: 8.0.x
 
-      - name: Build
+      - name: Setup Node
+        uses: actions/setup-node@v6
+        with:
+          node-version: 20.x
+          cache: npm
+          cache-dependency-path: src/clinicbook-web/package-lock.json
+
+      - name: Build API
         run: dotnet build ClinicBook.sln --configuration Release
+
+      - name: Build web
+        working-directory: src/clinicbook-web
+        run: |
+          npm ci
+          npm run build
 
       - name: Publish (placeholder)
         run: echo "Add staging deployment steps (container registry, Azure, migrations) in later phases."
@@ -46,8 +59,21 @@ jobs:
         with:
           dotnet-version: 8.0.x
 
-      - name: Build
+      - name: Setup Node
+        uses: actions/setup-node@v6
+        with:
+          node-version: 20.x
+          cache: npm
+          cache-dependency-path: src/clinicbook-web/package-lock.json
+
+      - name: Build API
         run: dotnet build ClinicBook.sln --configuration Release
+
+      - name: Build web
+        working-directory: src/clinicbook-web
+        run: |
+          npm ci
+          npm run build
 
       - name: Publish (placeholder)
         run: echo "Add production deployment steps with manual approval, image publish, and migrations in later phases."

@@ -48,6 +48,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Phase 9: identity-backed user management for role replacement, clinic scope, and disabling accounts (including refresh-token revocation and self-modification protection).
 - Phase 9: admin clinic update and soft-delete commands with validators, concurrency-safe persistence, and audit entries.
 - Phase 9 tests and API docs: application handler/validator tests, API integration tests for admin authorization/CSRF/report/management flows, and complete `/api/v1/admin` documentation.
+- Phase 10 (Frontend): Vite + React 18 + TypeScript SPA with typed API client, HttpOnly cookie sessions, CSRF double-submit handling, refresh-on-401, and auth state from `/auth/me`.
+- Phase 10: auth screens (login/MFA challenge, registration, verification, forgot/reset password), route guards, and shared error boundary.
+- Phase 10: provider search, provider profiles with schedules and live slots, booking wizard with hold/checkout handoff, and success/cancellation pages.
+- Phase 10: patient dashboard, appointment list/detail with cancel/reschedule and encrypted notes/attachments, doctor schedule dashboard with time off, notification center with SignalR, and admin reports/audit/user panel.
+- Phase 10: responsive WCAG-minded layout (skip links, focus states, semantic forms/tables, live regions, reduced motion), Vitest component/API tests, and a Playwright mocked booking-flow E2E test.
+- Phase 10 tooling: Node CI job, JavaScript/TypeScript CodeQL matrix, real Vite builds in CD and GitHub Pages with SPA fallback, and a multi-stage non-root nginx web image.
 
 ### Fixed
 - Guarded SMS log argument evaluation and suppressed the `LoggerMessage` analyzer warning so `CA1873` no longer fails the Release/CD build.

@@ -2,7 +2,7 @@
 
 ClinicBook is a production-grade, multi-clinic appointment booking platform. Patients can find providers, view real-time availability, book and pay for appointments, and receive reminders. Doctors manage schedules; clinic staff and admins manage operations.
 
-> **Status:** Phases 1-8 are implemented: foundation, identity/security, provider and scheduling management, slot engine, booking flow, Stripe payments, jobs/notifications, and encrypted medical records. The React frontend is planned for Phase 10, so the images below are product UI previews rather than captured runtime screenshots.
+> **Status:** Phases 1-10 are implemented: foundation, identity/security, provider and scheduling management, slot engine, booking flow, Stripe payments, jobs/notifications, encrypted medical records, admin reporting, and the React web client. The images below are product UI previews; runtime screenshots will be added after staging capture.
 
 ## Screenshots / UI previews
 
@@ -14,7 +14,7 @@ ClinicBook is a production-grade, multi-clinic appointment booking platform. Pat
 | --- | --- |
 | ![ClinicBook doctor weekly schedule dashboard](docs/images/doctor-schedule.png) | ![ClinicBook admin revenue and utilization dashboard](docs/images/admin-analytics.png) |
 
-> These previews show the intended ClinicBook experience. Phase 10 will replace them with screenshots captured from the running React application.
+> These previews show the intended ClinicBook experience. The Phase 10 React client implements these flows; runtime captures will replace them after staging verification.
 
 ## Features
 
@@ -52,14 +52,14 @@ See [`docs/SPEC.md`](docs/SPEC.md) and [`docs/architecture.md`](docs/architectur
 | Payments | Stripe |
 | Logging | Serilog + OpenTelemetry |
 | API docs | Swagger / OpenAPI |
-| Frontend | React + TypeScript + Vite (planned) |
+| Frontend | React 18 + TypeScript + Vite, TanStack Query, React Hook Form/Zod |
 | DevOps | Docker, docker-compose, GitHub Actions |
 
 ## Prerequisites
 
 - [.NET 8 SDK](https://dotnet.microsoft.com/download) (or later)
 - [Docker Desktop](https://www.docker.com/products/docker-desktop/) (for local infra)
-- [Node.js 20+](https://nodejs.org/) (for frontend, later phases)
+- [Node.js 20+](https://nodejs.org/) (for the React frontend)
 
 ## Quick Start (Docker)
 
@@ -80,8 +80,9 @@ See [`docs/SPEC.md`](docs/SPEC.md) and [`docs/architecture.md`](docs/architectur
    - MailHog: `http://localhost:8025`
    - PostgreSQL: `localhost:5432`
    - Redis: `localhost:6379`
+   - Web: `http://localhost:5173` (Vite dev server with `/api` proxy to the API)
 
-> Note: The web frontend container is a placeholder until Phase 10.
+The production web image is built from `docker/Dockerfile.web`, and the GitHub Pages deployment builds the SPA from `src/clinicbook-web`.
 
 ## Local Development (without Docker for API)
 
@@ -93,6 +94,16 @@ dotnet run --project src/ClinicBook.Api/ClinicBook.Api.csproj
 ```
 
 Ensure PostgreSQL and Redis are running and `ConnectionStrings__Default` / `Redis__Connection` are configured (via environment variables or user-secrets).
+
+To run the web client locally:
+
+```bash
+cd src/clinicbook-web
+npm ci
+npm run dev
+```
+
+The Vite dev server proxies `/api` to `http://localhost:8080`. Tokens stay in HttpOnly cookies; the client obtains CSRF protection from `GET /api/v1/auth/csrf` and sends `X-CSRF-TOKEN` on unsafe requests.
 
 ## Configuration
 
@@ -115,6 +126,10 @@ Key configuration values (see `.env.example` for full list):
 
 ```bash
 dotnet test
+cd src/clinicbook-web
+npm ci
+npm test
+npm run test:e2e
 ```
 
 Test projects:
@@ -128,7 +143,8 @@ Test projects:
 - Swagger UI (development): `/swagger`
 - OpenAPI spec: `/swagger/v1/swagger.json`
 - Health: `/health/live`, `/health/ready`
-- Project site (GitHub Pages, static placeholder): `https://syed-muhammad-ali-raza.github.io/clinicbook-platform/`
+- Web client source: [`src/clinicbook-web`](src/clinicbook-web/README.md)
+- Project site (GitHub Pages, SPA): `https://syed-muhammad-ali-raza.github.io/clinicbook-platform/`
 
 
 ## Security Summary
@@ -152,7 +168,7 @@ clinicbook/
     ClinicBook.Application/ Use cases (CQRS), behaviors, interfaces
     ClinicBook.Infrastructure/ EF Core, Redis, integrations
     ClinicBook.Api/         HTTP API, middleware, composition root
-    clinicbook-web/         React frontend (planned)
+    clinicbook-web/         React + TypeScript SPA (auth, search, booking, dashboards, admin)
   tests/                    Unit, integration, API tests
   docker-compose.yml
   AGENTS.md                 Implementation spec for agents
@@ -170,7 +186,7 @@ Implementation follows the phases in [`AGENTS.md`](AGENTS.md):
 7. Jobs & notifications (done)
 8. Medical notes & files (done)
 9. Admin dashboard & reports (done)
-10. Frontend (next)
+10. Frontend (done)
 11. Hardening (planned)
 12. Production (planned)
 13. AI integration (future)

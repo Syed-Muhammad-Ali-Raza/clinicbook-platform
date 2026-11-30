@@ -9,9 +9,9 @@ The ClinicBook API is a RESTful HTTP API built with ASP.NET Core.
 - **Errors:** RFC 7807 Problem Details (`application/problem+json`) with a `traceId`
 - **Docs UI (development):** `/swagger`
 - **OpenAPI spec:** `/swagger/v1/swagger.json`
-- **Project site (GitHub Pages placeholder):** https://syed-muhammad-ali-raza.github.io/clinicbook-platform/
+- **Project site (GitHub Pages SPA):** https://syed-muhammad-ali-raza.github.io/clinicbook-platform/
 
-## Authentication & session (Phase 2, in progress)
+## Authentication & session (Phase 2)
 
 - **Session model:** HttpOnly cookie-based JWT. Tokens are never returned in response bodies for storage in browser JS storage.
   - Access token cookie: `cb_access` (HttpOnly, Secure in non-dev, `SameSite=Strict`, `Path=/api`, short-lived; ~15 min)
@@ -53,7 +53,7 @@ Base: `/api/v1/auth`
 - **`POST /register`** body: `{ "email", "password", "firstName", "lastName", "phoneNumber?" }` → `201 Created` with `{ "user", "message" }` on success.
 - **`POST /login`** body: `{ "email", "password", "twoFactorCode?", "recoveryCode?" }` → `200 OK` with `{ "user", "requiresMfa": false }` and auth cookies set on success, or `{ "user", "requiresMfa": true, "reason" }` when MFA is required/not satisfied.
 - **`POST /refresh`**: no body required (uses `cb_refresh` cookie) → `200 OK` with rotated cookies and `{ "user" }`; `401` if missing/invalid/expired/reused (cookies cleared on failure).
-- **`GET /me`**: `200 OK` with `{ "user": { "id", "email", "firstName", "lastName", "emailConfirmed", "roles", "clinicId", "twoFactorEnabled" } }`.
+- **`GET /me`**: `200 OK` with `{ "user": { "id", "email", "firstName", "lastName", "emailConfirmed", "roles", "clinicId", "mfaEnabled" } }`.
 - **MFA**: `POST /mfa/enable` body `{ "code" }` returns `{ "recoveryCodes": [...] }` on success.
 - **Errors**: `400` validation, `401` unauthorized/invalid credentials or session, `403` CSRF/origin/forbidden, `409` conflict (e.g. email in use), `429` rate limited, `5xx` unexpected. Error responses use Problem Details and include `traceId`.
 
@@ -108,7 +108,7 @@ Base: `/api/v1/providers`
 | `serviceId` | Yes | Service whose duration and provider/clinic scope determine slot length. |
 | `timeZone` | No | IANA/Windows time zone for `displayStart`/`displayEnd`; defaults to the clinic time zone. |
 
-Responses: `200` with `providerId`, `date`, `serviceId`, `timeZone`, and `slots[]`; `400` for invalid/out-of-range queries or a service not offered by the provider; `404` for an unknown/inactive provider or missing service/clinic. Availability is cached for 30 seconds and invalidated when schedules, breaks, time off, holidays, or services change.
+Responses: `200` with `providerId`, `date`, `serviceId`, `timeZoneId`, and `slots[]` (each slot includes `startUtc`, `endUtc`, `displayStart`, `displayEnd`, `clinicLocalStart`, and `clinicLocalEnd`); `400` for invalid/out-of-range queries or a service not offered by the provider; `404` for an unknown/inactive provider or missing service/clinic. Availability is cached for 30 seconds and invalidated when schedules, breaks, time off, holidays, or services change.
 
 ### Services
 
@@ -286,3 +286,14 @@ Filters: `fromUtc`, `toUtc`, `userId`, `action` (prefix match), `outcome`, `enti
 
 - `400` for invalid report windows, page sizes, roles, or clinic fields.
 - `401` unauthenticated, `403` non-admin/out-of-scope/CSRF failure, `404` unknown clinic/user, `409` concurrency conflict on clinic updates/deletes.
+
+## Web client (Phase 10)
+
+The React/TypeScript/Vite client lives in `src/clinicbook-web` and consumes only the endpoints documented here.
+
+- **Auth:** all requests use `credentials: 'include'`; no JWT or refresh token is stored in JavaScript. The app learns identity from `GET /api/v1/auth/me`.
+- **CSRF:** unsafe requests call `GET /api/v1/auth/csrf`, read `cb_csrf`, and send it as `X-CSRF-TOKEN`.
+- **Idempotency:** booking holds and Stripe checkout create a fresh `Idempotency-Key` header per attempt.
+- **Pages:** provider search/detail, booking wizard and result pages, patient dashboard/appointments, doctor schedule, notifications, and admin reports/audit/users.
+- **Real-time:** authenticated SignalR connection to `/api/v1/hubs/notifications` with the `notificationReceived` event.
+- **Local development:** `npm run dev` serves on `http://localhost:5173` and proxies `/api` to `http://localhost:8080`.

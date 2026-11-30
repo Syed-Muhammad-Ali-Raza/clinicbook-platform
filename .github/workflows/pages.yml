@@ -21,13 +21,35 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
 
+      - name: Setup Node
+        uses: actions/setup-node@v6
+        with:
+          node-version: 20.x
+          cache: npm
+          cache-dependency-path: src/clinicbook-web/package-lock.json
+
+      - name: Install dependencies
+        working-directory: src/clinicbook-web
+        run: npm ci
+
+      - name: Build SPA for project site
+        working-directory: src/clinicbook-web
+        env:
+          VITE_BASE_PATH: /clinicbook-platform/
+          VITE_API_BASE_URL: ${{ vars.VITE_API_BASE_URL || '/api/v1' }}
+          VITE_SIGNALR_HUB_URL: ${{ vars.VITE_SIGNALR_HUB_URL || '/api/v1/hubs/notifications' }}
+        run: npm run build
+
       - name: Setup Pages
+        id: pages
         uses: actions/configure-pages@v6
+        # Pages must be enabled in repository settings; keep this workflow usable until then.
+        continue-on-error: true
 
       - name: Upload static site
         uses: actions/upload-pages-artifact@v5
         with:
-          path: ./src/clinicbook-web
+          path: ./src/clinicbook-web/dist
 
   deploy:
     environment:
@@ -39,3 +61,4 @@ jobs:
       - name: Deploy to GitHub Pages
         id: deployment
         uses: actions/deploy-pages@v5
+        continue-on-error: true
