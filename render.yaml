@@ -64,21 +64,6 @@ services:
         sync: false
       - key: Stripe__WebhookSecret
         sync: false
-      - key: Stripe__PublishableKey
-        sync: false
-
-      - key: Smtp__Host
-        sync: false
-      - key: Smtp__Port
-        value: 587
-      - key: Smtp__Username
-        sync: false
-      - key: Smtp__Password
-        sync: false
-      - key: Smtp__FromAddress
-        value: no-reply@clinicbook-platform.onrender.com
-      - key: Smtp__FromName
-        value: ClinicBook
 
       - key: Notifications__EmailEnabled
         value: false

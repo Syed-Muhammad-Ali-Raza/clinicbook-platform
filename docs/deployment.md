@@ -55,10 +55,6 @@ EF Core migrations are applied automatically on startup because `render.yaml` se
    | `Redis__Connection` | Upstash StackExchange.Redis connection string |
    | `Stripe__SecretKey` | Stripe test secret key |
    | `Stripe__WebhookSecret` | Stripe test webhook signing secret |
-   | `Stripe__PublishableKey` | Stripe test publishable key |
-   | `Smtp__Host` | SMTP host, or a dummy value if email is disabled |
-   | `Smtp__Username` | SMTP user, or blank |
-   | `Smtp__Password` | SMTP password, or blank |
 
    Render generates `Jwt__SigningKey` and `Encryption__Key` automatically. Do not rotate them casually: doing so invalidates sessions and makes existing encrypted medical records unreadable.
 
@@ -112,16 +108,28 @@ CROSS JOIN "AspNetRoles" r
 WHERE u."Email" = 'admin@example.com'
   AND r."Name" = 'Admin'
 ON CONFLICT DO NOTHING;
+
+UPDATE "AspNetUsers"
+SET "EmailConfirmed" = true
+WHERE "Email" = 'admin@example.com';
 ```
 
 Sign out and sign back in so the new role claim is present in the access token. Use the admin panel to create clinic managers, doctors, clinics, specialties, and services.
+
+The free deployment does not deliver verification email. For demo patient accounts, register normally and then confirm them in Neon:
+
+```sql
+UPDATE "AspNetUsers"
+SET "EmailConfirmed" = true
+WHERE "Email" = 'patient@example.com';
+```
 
 ## Free-tier limitations
 
 - Render free web services sleep after about 15 minutes of inactivity; the first request after sleep can take about a minute.
 - Hangfire recurring jobs run inside the web service, so they pause while the service is asleep.
 - `Storage__Provider=Local` stores attachment files on the container filesystem. Files can be lost on redeploy or restart. Move to object storage before real clinical use.
-- Email/SMS are disabled by default in `render.yaml`. Enable them after configuring SMTP/Twilio secrets.
+- Email and SMS delivery are not implemented in this build; `IEmailSender` only logs message metadata. Verification tokens are deliberately not logged, so confirm demo accounts with the SQL above until a real email provider is wired in.
 - Stripe must remain in test mode unless production secrets and the live webhook are configured.
 
 These limits are acceptable for a free demo, but not for handling real patient data.
