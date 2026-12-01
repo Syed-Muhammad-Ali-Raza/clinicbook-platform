@@ -14,22 +14,17 @@ concurrency:
   group: pages
   cancel-in-progress: false
 
+env:
+  VITE_BASE_PATH: /clinicbook-platform/
+  VITE_API_BASE_URL: ${{ vars.VITE_API_BASE_URL || 'https://clinicbook-platform.onrender.com/api/v1' }}
+  VITE_SIGNALR_HUB_URL: ${{ vars.VITE_SIGNALR_HUB_URL || 'https://clinicbook-platform.onrender.com/api/v1/hubs/notifications' }}
+
 jobs:
   build:
-    if: github.event_name == 'workflow_dispatch' || vars.PAGES_ENABLED == 'true'
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
         uses: actions/checkout@v4
-
-      - name: Validate configuration
-        env:
-          VITE_API_BASE_URL: ${{ vars.VITE_API_BASE_URL }}
-        run: |
-          if [ -z "$VITE_API_BASE_URL" ]; then
-            echo "::error::Set repository variable VITE_API_BASE_URL to a deployed API URL before enabling Pages."
-            exit 1
-          fi
 
       - name: Setup Node
         uses: actions/setup-node@v6
@@ -42,13 +37,12 @@ jobs:
         working-directory: src/clinicbook-web
         run: npm ci
 
-      - name: Build SPA for project site
+      - name: Build SPA for GitHub Pages
         working-directory: src/clinicbook-web
-        env:
-          VITE_BASE_PATH: /clinicbook-platform/
-          VITE_API_BASE_URL: ${{ vars.VITE_API_BASE_URL }}
-          VITE_SIGNALR_HUB_URL: ${{ vars.VITE_SIGNALR_HUB_URL }}
-        run: npm run build
+        run: |
+          npm run build
+          cp dist/index.html dist/404.html
+          touch dist/.nojekyll
 
       - name: Setup Pages
         uses: actions/configure-pages@v6
@@ -59,7 +53,6 @@ jobs:
           path: ./src/clinicbook-web/dist
 
   deploy:
-    if: github.event_name == 'workflow_dispatch' || vars.PAGES_ENABLED == 'true'
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}

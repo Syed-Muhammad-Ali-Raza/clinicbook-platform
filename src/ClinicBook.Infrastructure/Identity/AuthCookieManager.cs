@@ -45,72 +45,83 @@ public sealed class AuthCookieManager : ClinicBook.Application.Common.Interfaces
     }
 
     /// <inheritdoc />
+    public string EnsureCsrfCookieToken()
+    {
+        var existing = GetCsrfCookieToken();
+        if (!string.IsNullOrWhiteSpace(existing))
+        {
+            return existing;
+        }
+
+        var token = TokenHelper.GenerateCsrfToken();
+        HttpContext.Response.Cookies.Append(
+            _options.CsrfCookieName,
+            token,
+            CreateCookieOptions("/", httpOnly: false));
+
+        return token;
+    }
+
+    /// <inheritdoc />
     public void SetAuthCookies(string accessToken, DateTime accessTokenExpiresAtUtc, string refreshToken, DateTime refreshTokenExpiresAtUtc, string csrfToken)
     {
-        var secure = _options.Secure;
-
-        var accessOptions = new CookieOptions
-        {
-            HttpOnly = true,
-            Secure = secure,
-            SameSite = SameSiteMode.Strict,
-            Path = "/api",
-            Expires = new DateTimeOffset(DateTime.SpecifyKind(accessTokenExpiresAtUtc, DateTimeKind.Utc)),
-            IsEssential = true,
-            Domain = string.IsNullOrWhiteSpace(_options.Domain) ? null : _options.Domain
-        };
-
-        var refreshOptions = new CookieOptions
-        {
-            HttpOnly = true,
-            Secure = secure,
-            SameSite = SameSiteMode.Strict,
-            Path = "/api/v1/auth",
-            Expires = new DateTimeOffset(DateTime.SpecifyKind(refreshTokenExpiresAtUtc, DateTimeKind.Utc)),
-            IsEssential = true,
-            Domain = string.IsNullOrWhiteSpace(_options.Domain) ? null : _options.Domain
-        };
-
-        var csrfOptions = new CookieOptions
-        {
-            HttpOnly = false, // must be readable by client for double-submit pattern
-            Secure = secure,
-            SameSite = SameSiteMode.Strict,
-            Path = "/",
-            Expires = new DateTimeOffset(DateTime.SpecifyKind(refreshTokenExpiresAtUtc, DateTimeKind.Utc)),
-            IsEssential = true,
-            Domain = string.IsNullOrWhiteSpace(_options.Domain) ? null : _options.Domain
-        };
-
         var response = HttpContext.Response;
-        response.Cookies.Append(_options.AccessTokenName, accessToken, accessOptions);
-        response.Cookies.Append(_options.RefreshTokenName, refreshToken, refreshOptions);
-        response.Cookies.Append(_options.CsrfCookieName, csrfToken, csrfOptions);
+        response.Cookies.Append(
+            _options.AccessTokenName,
+            accessToken,
+            CreateCookieOptions(
+                "/api",
+                httpOnly: true,
+                expires: new DateTimeOffset(DateTime.SpecifyKind(accessTokenExpiresAtUtc, DateTimeKind.Utc))));
+
+        response.Cookies.Append(
+            _options.RefreshTokenName,
+            refreshToken,
+            CreateCookieOptions(
+                "/api/v1/auth",
+                httpOnly: true,
+                expires: new DateTimeOffset(DateTime.SpecifyKind(refreshTokenExpiresAtUtc, DateTimeKind.Utc))));
+
+        response.Cookies.Append(
+            _options.CsrfCookieName,
+            csrfToken,
+            CreateCookieOptions(
+                "/",
+                httpOnly: false,
+                expires: new DateTimeOffset(DateTime.SpecifyKind(refreshTokenExpiresAtUtc, DateTimeKind.Utc))));
     }
 
     /// <inheritdoc />
     public void ClearAuthCookies()
     {
-        var secure = _options.Secure;
         var response = HttpContext.Response;
 
         void Delete(string name, string path, bool httpOnly)
         {
-            response.Cookies.Append(name, string.Empty, new CookieOptions
-            {
-                HttpOnly = httpOnly,
-                Secure = secure,
-                SameSite = SameSiteMode.Strict,
-                Path = path,
-                Expires = DateTimeOffset.UnixEpoch,
-                IsEssential = true,
-                Domain = string.IsNullOrWhiteSpace(_options.Domain) ? null : _options.Domain
-            });
+            response.Cookies.Append(
+                name,
+                string.Empty,
+                CreateCookieOptions(path, httpOnly, expires: DateTimeOffset.UnixEpoch));
         }
 
         Delete(_options.AccessTokenName, "/api", true);
         Delete(_options.RefreshTokenName, "/api/v1/auth", true);
         Delete(_options.CsrfCookieName, "/", false);
+    }
+
+    private CookieOptions CreateCookieOptions(string path, bool httpOnly, DateTimeOffset? expires = null)
+    {
+        var sameSite = _options.GetSameSiteMode();
+        return new CookieOptions
+        {
+            HttpOnly = httpOnly,
+            Secure = sameSite == SameSiteMode.None || _options.Secure,
+            SameSite = sameSite,
+            Path = path,
+            Expires = expires,
+            IsEssential = true,
+            Domain = string.IsNullOrWhiteSpace(_options.Domain) ? null : _options.Domain
+        };
     }
 }
 

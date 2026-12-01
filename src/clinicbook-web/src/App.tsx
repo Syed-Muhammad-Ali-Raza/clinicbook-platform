@@ -25,12 +25,16 @@ import { ProviderSearchPage } from './features/providers/ProviderSearchPage';
 import { createQueryClient } from './lib/queryClient';
 
 const queryClient = createQueryClient();
+const basename = import.meta.env.BASE_URL.replace(/\/$/, '') || '/';
 
 export function App() {
   return (
     <ErrorBoundary>
       <QueryClientProvider client={queryClient}>
-        <BrowserRouter future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>
+        <BrowserRouter
+          basename={basename}
+          future={{ v7_startTransition: true, v7_relativeSplatPath: true }}
+        >
           <AuthProvider>
             <Routes>
               <Route element={<Layout />}>

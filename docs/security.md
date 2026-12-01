@@ -15,10 +15,11 @@ This document summarizes security design and operational practices for ClinicBoo
 
 ## Authentication & Session (Phase 2)
 
-- Access and refresh tokens stored only in HttpOnly, Secure, SameSite cookies (never in JS storage).
+- Access and refresh tokens stored only in HttpOnly, Secure, SameSite cookies (never in JS storage). The GitHub Pages split deployment uses `SameSite=None` so the browser sends cookies to the Render API; a same-origin deployment may use `Strict`.
 - Short-lived access tokens; rotating opaque refresh tokens with reuse detection and revocation.
 - Minimal JWT claims; no PII/medical data in tokens.
-- CSRF defenses for state-changing requests and origin checks.
+- CSRF defenses for state-changing requests and origin checks. Cross-origin clients read the CSRF token from the JSON response of `GET /api/v1/auth/csrf` and cache it only in memory.
+- The GitHub Pages origin is explicitly allow-listed in CORS and CSRF origin validation; credentials are never combined with a wildcard origin.
 
 ## Authorization
 

@@ -1,18 +1,23 @@
-# Free full-stack deployment
+# Free deployment: GitHub Pages frontend + Render API
 
-This deployment keeps the React SPA and ASP.NET Core API on the **same origin**, so the existing HttpOnly-cookie authentication, `SameSite=Strict`, CSRF double-submit token, and SignalR flow work without cross-site cookie workarounds.
+This deployment hosts the React SPA on **GitHub Pages** and the ASP.NET Core API on **Render**. The API uses Neon PostgreSQL and Upstash Redis.
 
-Free-tier stack:
-
-| Concern | Service | Free tier |
+| Concern | Service | Public URL / free tier |
 | --- | --- | --- |
-| SPA + API + jobs | Render Web Service (Docker) | Free web service, sleeps after inactivity |
+| React SPA | GitHub Pages | `https://syed-muhammad-ali-raza.github.io/clinicbook-platform/` |
+| API + Hangfire | Render Docker Web Service | `https://clinicbook-platform.onrender.com/api/v1` |
 | PostgreSQL | Neon Lakebase Postgres | Free project |
 | Redis | Upstash Redis | 250 MB / 500K commands per month |
 | Payments | Stripe test mode | No cost in test mode |
-| Email | Any SMTP provider with a free quota | Provider-dependent |
 
-The Render service builds `docker/Dockerfile.api`, which compiles the API and the Vite SPA and serves both from one container.
+The frontend and API are on different sites, so the API is configured with:
+
+- `AuthCookies__SameSite=None` plus `Secure=true` so cookies can be sent cross-site.
+- `Cors__AllowedOrigins` containing both the GitHub Pages origin and the Render origin.
+- CSRF origin validation that accepts the GitHub Pages origin.
+- `GET /api/v1/auth/csrf` returns the CSRF token in JSON because JavaScript cannot read an API-domain cookie from `github.io`. The SPA keeps that token in memory only.
+
+> **Browser note:** modern browsers may block third-party cookies. If login does not persist on GitHub Pages, use the same-origin Render URL `https://clinicbook-platform.onrender.com` or configure a custom domain so the SPA and API share a registrable domain.
 
 ## 1. Create the data services
 
@@ -20,50 +25,75 @@ The Render service builds `docker/Dockerfile.api`, which compiles the API and th
 
 1. Sign in at <https://neon.com> and create a free project.
 2. Create a database named `clinicbook`.
-3. Copy the pooled connection string. It should look like:
+3. Copy the pooled connection string, for example:
 
    ```text
    postgresql://USER:PASSWORD@HOST-POOLER.neon.tech/clinicbook?sslmode=require
    ```
 
-4. Use this value for Render's `ConnectionStrings__Default` secret.
+4. Use it for Render's `ConnectionStrings__Default` secret.
 
-EF Core migrations are applied automatically on startup because `render.yaml` sets `Database__ApplyMigrationsOnStartup=true`.
+EF Core migrations run on startup because `render.yaml` sets `Database__ApplyMigrationsOnStartup=true`.
 
 ### Upstash Redis
 
 1. Sign in at <https://upstash.com> and create a free Redis database.
-2. Copy the .NET/StackExchange.Redis connection string, for example:
+2. Copy the StackExchange.Redis connection string, for example:
 
    ```text
    HOST:6379,password=PASSWORD,ssl=true,abortConnect=false
    ```
 
-3. Use this value for Render's `Redis__Connection` secret.
+3. Use it for Render's `Redis__Connection` secret.
 
-## 2. Deploy to Render
+## 2. Deploy the API to Render
 
 1. Sign in at <https://render.com>.
 2. Choose **New + → Blueprint** and connect this GitHub repository.
 3. Render detects `render.yaml` at the repository root.
-4. If the service name `clinicbook-platform` is already taken, change it in `render.yaml` and update `Jwt__Issuer`, `Cors__AllowedOrigins`, `Stripe__SuccessUrl`, and `Stripe__CancelUrl` to match the new URL.
+4. If the Render service name `clinicbook-platform` is taken, change it in `render.yaml` and update:
+   - `Jwt__Issuer`
+   - `Cors__AllowedOrigins__0`
+   - `Stripe__SuccessUrl`
+   - `Stripe__CancelUrl`
+   - the workflow defaults in `.github/workflows/pages.yml`
 5. Fill the prompted secret values:
 
    | Render variable | Value |
    | --- | --- |
    | `ConnectionStrings__Default` | Neon pooled connection string |
-   | `Redis__Connection` | Upstash StackExchange.Redis connection string |
+   | `Redis__Connection` | Upstash Redis connection string |
    | `Stripe__SecretKey` | Stripe test secret key |
    | `Stripe__WebhookSecret` | Stripe test webhook signing secret |
 
-   Render generates `Jwt__SigningKey` and `Encryption__Key` automatically. Do not rotate them casually: doing so invalidates sessions and makes existing encrypted medical records unreadable.
+   Render generates `Jwt__SigningKey` and `Encryption__Key`. Do not rotate them casually: sessions are invalidated and encrypted medical records become unreadable.
 
-6. Click **Apply**. Render builds the Docker image and exposes it at `https://clinicbook-platform.onrender.com`.
-7. Confirm the deployment succeeds. Render uses `/health/live` as the health check.
+6. Click **Apply**. Confirm `https://clinicbook-platform.onrender.com/health/live` responds.
 
-Every push to `main` redeploys automatically (`autoDeploy: true`).
+## 3. Enable and deploy GitHub Pages
 
-## 3. Configure Stripe webhooks
+1. In the GitHub repository, open **Settings → Pages**.
+2. Set **Build and deployment → Source** to **GitHub Actions**.
+3. Push to `main` or run the **Deploy Pages** workflow manually.
+4. The workflow builds the SPA with:
+
+   ```text
+   VITE_BASE_PATH=/clinicbook-platform/
+   VITE_API_BASE_URL=https://clinicbook-platform.onrender.com/api/v1
+   VITE_SIGNALR_HUB_URL=https://clinicbook-platform.onrender.com/api/v1/hubs/notifications
+   ```
+
+   Repository variables with the same names override these defaults if you use a different API URL.
+
+5. The published frontend URL is:
+
+   ```text
+   https://syed-muhammad-ali-raza.github.io/clinicbook-platform/
+   ```
+
+The workflow also writes `404.html` and `.nojekyll` so React Router deep links such as `/clinicbook-platform/providers` work on GitHub Pages.
+
+## 4. Configure Stripe webhooks
 
 In Stripe test mode, add a webhook endpoint:
 
@@ -78,23 +108,22 @@ Subscribe to:
 - `payment_intent.succeeded`
 - `payment_intent.payment_failed`
 
-Copy the webhook signing secret into Render's `Stripe__WebhookSecret`. The API verifies the signature and stores event IDs for idempotency.
+Copy the signing secret into Render's `Stripe__WebhookSecret`. Successful and cancelled checkout redirects go back to the GitHub Pages URLs configured in `render.yaml`.
 
-## 4. Verify the deployment
+## 5. Verify the deployment
 
 ```bash
 curl https://clinicbook-platform.onrender.com/health/live
 curl https://clinicbook-platform.onrender.com/health/ready
-curl https://clinicbook-platform.onrender.com/
 curl https://clinicbook-platform.onrender.com/api/v1/auth/csrf
 curl https://clinicbook-platform.onrender.com/api/v1/providers
 ```
 
-Then open the public URL in a browser and complete registration, login, provider search, slot selection, hold, and Stripe test checkout.
+Then open the GitHub Pages URL, register, log in, search providers, select a slot, hold it, and complete a Stripe test checkout.
 
-## 5. First admin user
+## 6. Demo accounts
 
-Registration creates patient accounts. To create the first administrator, register normally and then run this SQL in Neon, replacing the email:
+Registration creates patient accounts. To create the first administrator, register normally and then run this SQL in Neon:
 
 ```sql
 INSERT INTO "AspNetRoles" ("Id", "Name", "NormalizedName", "ConcurrencyStamp")
@@ -114,9 +143,9 @@ SET "EmailConfirmed" = true
 WHERE "Email" = 'admin@example.com';
 ```
 
-Sign out and sign back in so the new role claim is present in the access token. Use the admin panel to create clinic managers, doctors, clinics, specialties, and services.
+Sign out and sign back in so the role claim is present in the new access token.
 
-The free deployment does not deliver verification email. For demo patient accounts, register normally and then confirm them in Neon:
+Email/SMS delivery is not implemented in this build. Confirm demo patient accounts with:
 
 ```sql
 UPDATE "AspNetUsers"
@@ -126,10 +155,12 @@ WHERE "Email" = 'patient@example.com';
 
 ## Free-tier limitations
 
-- Render free web services sleep after about 15 minutes of inactivity; the first request after sleep can take about a minute.
-- Hangfire recurring jobs run inside the web service, so they pause while the service is asleep.
-- `Storage__Provider=Local` stores attachment files on the container filesystem. Files can be lost on redeploy or restart. Move to object storage before real clinical use.
-- Email and SMS delivery are not implemented in this build; `IEmailSender` only logs message metadata. Verification tokens are deliberately not logged, so confirm demo accounts with the SQL above until a real email provider is wired in.
-- Stripe must remain in test mode unless production secrets and the live webhook are configured.
+- GitHub Pages is static only; all API calls go to Render.
+- Render free web services sleep after inactivity; the first API call can take about a minute.
+- Hangfire jobs pause while the Render service is asleep.
+- Third-party cookie blocking can prevent cross-site sessions; use the same-origin Render deployment or a custom domain for production.
+- `Storage__Provider=Local` stores files on the container filesystem and is not durable across redeploys.
+- Email/SMS are not implemented. Use the SQL above for demo verification.
+- Use Stripe test mode only with these free-tier settings.
 
-These limits are acceptable for a free demo, but not for handling real patient data.
+These limits are acceptable for a free demo, not for real patient data.

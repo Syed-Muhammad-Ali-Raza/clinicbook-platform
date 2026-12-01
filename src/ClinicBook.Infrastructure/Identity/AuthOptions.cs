@@ -1,3 +1,5 @@
+using Microsoft.AspNetCore.Http;
+
 namespace ClinicBook.Infrastructure.Identity;
 
 /// <summary>
@@ -52,4 +54,17 @@ public sealed class AuthCookieOptions
 
     /// <summary>Require secure cookies.</summary>
     public bool Secure { get; set; } = true;
+
+    /// <summary>SameSite cookie mode: Strict, Lax, or None.</summary>
+    public string SameSite { get; set; } = "Strict";
+
+    /// <summary>Gets the configured SameSite cookie mode.</summary>
+    /// <returns>The parsed <see cref="SameSiteMode"/>; unrecognized values fall back to Strict.</returns>
+    public SameSiteMode GetSameSiteMode() => SameSite?.Trim().ToLowerInvariant() switch
+    {
+        "none" => SameSiteMode.None,
+        "lax" => SameSiteMode.Lax,
+        "strict" => SameSiteMode.Strict,
+        _ => SameSiteMode.Strict
+    };
 }

@@ -1,5 +1,6 @@
 using System.Threading.RateLimiting;
 using ClinicBook.Api.Authorization;
+using ClinicBook.Api.Configuration;
 using ClinicBook.Api.Hubs;
 using ClinicBook.Api.Middleware;
 using ClinicBook.Api.Realtime;
@@ -61,7 +62,7 @@ if (!string.IsNullOrWhiteSpace(redisConnection))
 
 builder.Services.AddScoped<IRealtimeNotifier, SignalRRealtimeNotifier>();
 
-var allowedOrigins = builder.Configuration.GetSection("Cors:AllowedOrigins").Get<string[]>() ?? [];
+var allowedOrigins = CorsOrigins.Read(builder.Configuration);
 builder.Services.AddCors(options =>
 {
     options.AddPolicy("DefaultCors", policy =>

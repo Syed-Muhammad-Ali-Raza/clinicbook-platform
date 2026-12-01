@@ -4,7 +4,6 @@ import type { ProblemDetails } from './types';
 
 export const API_BASE_URL = import.meta.env.VITE_API_BASE_URL ?? '/api/v1';
 
-const CSRF_COOKIE_NAME = 'cb_csrf';
 const CSRF_HEADER_NAME = 'X-CSRF-TOKEN';
 const SAFE_METHODS = new Set(['get', 'head', 'options', 'trace']);
 
@@ -13,15 +12,16 @@ interface RetryableRequestConfig extends InternalAxiosRequestConfig {
 }
 
 let csrfRequest: Promise<string> | null = null;
+let csrfToken: string | null = null;
 
-function readCookie(name: string): string | null {
-  if (typeof document === 'undefined') {
-    return null;
-  }
+/** Stores the CSRF token returned by the API for cross-origin double-submit protection. */
+export function setCsrfToken(token: string | null | undefined): void {
+  csrfToken = typeof token === 'string' && token.length > 0 ? token : null;
+}
 
-  const prefix = `${encodeURIComponent(name)}=`;
-  const cookie = document.cookie.split('; ').find((value) => value.startsWith(prefix));
-  return cookie ? decodeURIComponent(cookie.slice(prefix.length)) : null;
+/** Clears the in-memory CSRF token, for example after logout. */
+export function resetCsrfToken(): void {
+  csrfToken = null;
 }
 
 async function requestCsrfToken(): Promise<string> {
@@ -33,19 +33,19 @@ async function requestCsrfToken(): Promise<string> {
     throw new Error('Could not initialize the security token. Please refresh the page.');
   }
 
-  const token = readCookie(CSRF_COOKIE_NAME);
-  if (!token) {
-    throw new Error('Security token cookie was not set. Check that cookies are enabled.');
+  const payload = (await response.json()) as { csrfToken?: string };
+  if (!payload.csrfToken) {
+    throw new Error('The API did not return a security token. Please refresh the page.');
   }
 
-  return token;
+  setCsrfToken(payload.csrfToken);
+  return payload.csrfToken;
 }
 
-/** Ensures the double-submit CSRF cookie exists and returns its value. */
+/** Ensures the CSRF cookie exists and returns its token from the API response. */
 export async function ensureCsrfToken(): Promise<string> {
-  const existing = readCookie(CSRF_COOKIE_NAME);
-  if (existing) {
-    return existing;
+  if (csrfToken) {
+    return csrfToken;
   }
 
   if (!csrfRequest) {
@@ -74,7 +74,18 @@ apiClient.interceptors.request.use(async (config) => {
 });
 
 apiClient.interceptors.response.use(
-  (response) => response,
+  (response) => {
+    const data = response.data as { csrfToken?: unknown } | null;
+    if (data && typeof data === 'object' && typeof data.csrfToken === 'string') {
+      setCsrfToken(data.csrfToken);
+    }
+
+    if ((response.config?.url ?? '').includes('/auth/logout')) {
+      resetCsrfToken();
+    }
+
+    return response;
+  },
   async (error: AxiosError<ProblemDetails>) => {
     const config = error.config as RetryableRequestConfig | undefined;
     const url = config?.url ?? '';

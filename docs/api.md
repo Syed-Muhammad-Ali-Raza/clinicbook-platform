@@ -9,16 +9,18 @@ The ClinicBook API is a RESTful HTTP API built with ASP.NET Core.
 - **Errors:** RFC 7807 Problem Details (`application/problem+json`) with a `traceId`
 - **Docs UI (development):** `/swagger`
 - **OpenAPI spec:** `/swagger/v1/swagger.json`
-- **Public app (same-origin SPA + API):** https://clinicbook-platform.onrender.com
+- **Public app (GitHub Pages SPA):** https://syed-muhammad-ali-raza.github.io/clinicbook-platform/
+- **Same-origin alternative:** https://clinicbook-platform.onrender.com
 - **Deployed API base URL:** `https://clinicbook-platform.onrender.com/api/v1`
+- **SignalR hub:** `https://clinicbook-platform.onrender.com/api/v1/hubs/notifications`
 
 ## Authentication & session (Phase 2)
 
-- **Session model:** HttpOnly cookie-based JWT. Tokens are never returned in response bodies for storage in browser JS storage. In the deployed app, the SPA and API share one origin, so cookies, CSRF, and SignalR work without cross-site exceptions.
-  - Access token cookie: `cb_access` (HttpOnly, Secure in non-dev, `SameSite=Strict`, `Path=/api`, short-lived; ~15 min)
-  - Refresh token cookie: `cb_refresh` (HttpOnly, Secure in non-dev, `SameSite=Strict`, `Path=/api/v1/auth`, longer-lived; ~14 days)
-  - CSRF cookie: `cb_csrf` (readable by client for double-submit; `Path=/`)
-- **CSRF protection:** Unsafe methods (`POST`, `PUT`, `PATCH`, `DELETE`) require a valid `Origin`/`Referer` (when present) and a matching double-submit token: cookie `cb_csrf` must equal header `X-CSRF-TOKEN` (configurable). Call `GET /api/v1/auth/csrf` first to obtain/ensure the CSRF cookie/token.
+- **Session model:** HttpOnly cookie-based JWT. Tokens are never returned in response bodies for storage in browser JS storage. The GitHub Pages split deployment uses `SameSite=None; Secure`; a single-origin deployment may use `Strict` instead.
+  - Access token cookie: `cb_access` (HttpOnly, Secure in non-dev, `Path=/api`, short-lived; ~15 min)
+  - Refresh token cookie: `cb_refresh` (HttpOnly, Secure in non-dev, `Path=/api/v1/auth`, longer-lived; ~14 days)
+  - CSRF cookie: `cb_csrf` (`Path=/`, host-only on the API domain)
+- **CSRF protection:** Unsafe methods (`POST`, `PUT`, `PATCH`, `DELETE`) require a valid `Origin`/`Referer` (when present) and a matching double-submit token: cookie `cb_csrf` must equal header `X-CSRF-TOKEN` (configurable). Call `GET /api/v1/auth/csrf` first; the response includes `csrfToken` in JSON so cross-origin SPAs can cache it in memory. Successful login and refresh responses also include the rotated `csrfToken`.
 - **Refresh rotation & reuse detection:** Refresh tokens are opaque, stored server-side as SHA-256 hashes in token families. Each refresh rotates the token; presenting a revoked/rotated refresh token revokes the entire token family and forces re-login.
 - **Rate limiting:** Strict limits on auth-sensitive endpoints (login/register/verify/forgot/reset), separate policy for refresh, and a global per-user/per-IP limiter. Exceeded limits return `429 Too Many Requests`.
 - **Authorization:** Authenticated endpoints require a valid access cookie; unauthenticated requests receive `401`.

@@ -8,6 +8,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Added
+- GitHub Pages frontend deployment with SPA deep-link fallback, absolute Render API build defaults, and automatic deployment from `main`.
+- Cross-origin API support for the GitHub Pages SPA: configurable cookie SameSite mode, explicit CORS/CSRF origin allow-listing, and CSRF/token rotation values returned in auth JSON responses.
 - Free full-stack deployment blueprint for Render, Neon Postgres, and Upstash Redis in `render.yaml` and `docs/deployment.md`.
 - Single-origin production image that builds the Vite SPA into `docker/Dockerfile.api` and serves SPA routes from ASP.NET Core with an HTML-specific content security policy.
 - Optional startup EF Core migrations and reverse-proxy forwarded-header support for hosted deployments.
@@ -59,6 +61,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Phase 10 tooling: Node CI job, JavaScript/TypeScript CodeQL matrix, real Vite builds in CD and GitHub Pages with SPA fallback, and a multi-stage non-root nginx web image.
 
 ### Fixed
+- Cross-origin CSRF initialization no longer depends on JavaScript reading an API-domain cookie; the SPA caches the token returned by the API.
+- CORS origins now parse both indexed configuration keys and comma-separated values consistently for CORS middleware and CSRF origin checks.
 - Guarded SMS log argument evaluation and suppressed the `LoggerMessage` analyzer warning so `CA1873` no longer fails the Release/CD build.
 - Outbox event resolution is restricted to known domain event types in the Domain assembly, so a tampered outbox row cannot load arbitrary assemblies.
 - Caching behavior no longer serializes failed `Result` responses (which previously caused 500s when a cacheable query returned 404/400).

@@ -1,38 +1,40 @@
-import { describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import {
   ensureCsrfToken,
   getErrorMessage,
   createIdempotencyKey,
-  buildQuery
+  buildQuery,
+  resetCsrfToken
 } from '../lib/api/apiClient';
 
 describe('apiClient helpers', () => {
-  it('returns an existing CSRF cookie without a network request', async () => {
-    document.cookie = 'cb_csrf=existing-token; Path=/';
-    const fetchMock = vi.fn();
-    vi.stubGlobal('fetch', fetchMock);
-
-    await expect(ensureCsrfToken()).resolves.toBe('existing-token');
-    expect(fetchMock).not.toHaveBeenCalled();
-
-    document.cookie = 'cb_csrf=; Path=/; Max-Age=0';
+  beforeEach(() => {
+    resetCsrfToken();
     vi.unstubAllGlobals();
   });
 
-  it('requests a CSRF cookie when none exists', async () => {
-    document.cookie = 'cb_csrf=; Path=/; Max-Age=0';
-    const fetchMock = vi.fn().mockImplementation(() => {
-      document.cookie = 'cb_csrf=fresh-token; Path=/';
-      return Promise.resolve({ ok: true });
+  it('reads the CSRF token from the API response for cross-origin clients', async () => {
+    const fetchMock = vi.fn().mockResolvedValue({
+      ok: true,
+      json: async () => ({ csrfToken: 'fresh-token' })
     });
     vi.stubGlobal('fetch', fetchMock);
 
     await expect(ensureCsrfToken()).resolves.toBe('fresh-token');
     expect(fetchMock).toHaveBeenCalledWith('/api/v1/auth/csrf', expect.any(Object));
+  });
 
-    document.cookie = 'cb_csrf=; Path=/; Max-Age=0';
-    vi.unstubAllGlobals();
+  it('reuses the cached CSRF token without another network request', async () => {
+    const fetchMock = vi.fn().mockResolvedValue({
+      ok: true,
+      json: async () => ({ csrfToken: 'cached-token' })
+    });
+    vi.stubGlobal('fetch', fetchMock);
+
+    await expect(ensureCsrfToken()).resolves.toBe('cached-token');
+    await expect(ensureCsrfToken()).resolves.toBe('cached-token');
+    expect(fetchMock).toHaveBeenCalledTimes(1);
   });
 
   it('maps API problem details to a safe message', () => {

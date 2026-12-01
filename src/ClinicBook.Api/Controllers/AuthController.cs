@@ -41,29 +41,9 @@ public sealed class AuthController : ControllerBase
     [ProducesResponseType(StatusCodes.Status200OK)]
     public IActionResult GetCsrfToken()
     {
-        // Ensure CSRF cookie exists for clients that need to perform state-changing requests.
-        var existing = _cookieManager.GetCsrfCookieToken();
-        if (string.IsNullOrWhiteSpace(existing))
-        {
-            existing = InfrastructureTokenFallback();
-            var secure = !HttpContext.RequestServices.GetRequiredService<IHostEnvironment>().IsDevelopment()
-                         || HttpContext.RequestServices.GetRequiredService<IConfiguration>().GetValue("AuthCookies:Secure", true);
-            if (HttpContext.RequestServices.GetRequiredService<IHostEnvironment>().IsDevelopment())
-            {
-                secure = HttpContext.RequestServices.GetRequiredService<IConfiguration>().GetValue("AuthCookies:Secure", false);
-            }
-
-            Response.Cookies.Append("cb_csrf", existing, new CookieOptions
-            {
-                HttpOnly = false,
-                Secure = secure,
-                SameSite = SameSiteMode.Strict,
-                Path = "/",
-                IsEssential = true
-            });
-        }
-
-        return Ok(new { csrfToken = existing });
+        // The JSON body lets cross-origin clients read the token; the cookie stays on the API origin.
+        var token = _cookieManager.EnsureCsrfCookieToken();
+        return Ok(new { csrfToken = token });
     }
 
     /// <summary>Registers a new user account.</summary>
@@ -101,7 +81,7 @@ public sealed class AuthController : ControllerBase
         }
 
         ApplyAuthCookies(result.Value);
-        return Ok(new { user = result.Value.User, requiresMfa = false });
+        return Ok(new { user = result.Value.User, requiresMfa = false, csrfToken = result.Value.Tokens?.CsrfToken });
     }
 
     /// <summary>Rotates the refresh token and issues a new access token.</summary>
@@ -122,7 +102,7 @@ public sealed class AuthController : ControllerBase
         }
 
         ApplyAuthCookies(result.Value!);
-        return Ok(new { user = result.Value!.User });
+        return Ok(new { user = result.Value!.User, csrfToken = result.Value!.Tokens?.CsrfToken });
     }
 
     /// <summary>Logs out the current session and clears auth cookies.</summary>
@@ -316,6 +296,4 @@ public sealed class AuthController : ControllerBase
         problem.Extensions["traceId"] = HttpContext.TraceIdentifier;
         return StatusCode(StatusCodes.Status401Unauthorized, problem);
     }
-
-    private static string InfrastructureTokenFallback() => Convert.ToBase64String(Guid.NewGuid().ToByteArray()).Replace("+", "-", StringComparison.Ordinal).Replace("/", "_", StringComparison.Ordinal).TrimEnd('=');
 }

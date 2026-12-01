@@ -15,7 +15,7 @@ React 18 + TypeScript + Vite single-page application for ClinicBook (Phase 10).
 
 ## Security model
 
-No token is written to JavaScript storage. The API sets `cb_access` and `cb_refresh` as HttpOnly cookies, and the client uses `credentials: 'include'` (via axios `withCredentials`). Before every state-changing request the client calls `GET /api/v1/auth/csrf`, reads the readable `cb_csrf` cookie, and echoes it in `X-CSRF-TOKEN`. Auth state is learned only from `GET /api/v1/auth/me`.
+No token is written to JavaScript storage. The API sets `cb_access` and `cb_refresh` as HttpOnly cookies, and the client uses `credentials: 'include'` (via axios `withCredentials`). Before every state-changing request the client calls `GET /api/v1/auth/csrf`, reads `csrfToken` from the JSON response (so cross-origin GitHub Pages deployments work), and echoes it in `X-CSRF-TOKEN`. Rotated tokens from login/refresh responses replace the cached value. Auth state is learned only from `GET /api/v1/auth/me`.
 
 ## Local development
 
@@ -52,6 +52,6 @@ The Playwright test mocks the API, so it does not require a running backend. It 
 
 - Same-origin full stack (recommended): `docker/Dockerfile.api` builds the SPA and API into one image; the API serves `/assets`, SPA deep links, `/api/v1`, and SignalR from one origin. This preserves HttpOnly cookies and the `cb_csrf` double-submit flow.
 - Standalone SPA: `docker/Dockerfile.web` builds the SPA and serves it from nginx with SPA fallback and security headers. Point `VITE_API_BASE_URL` at an API that supports cross-origin cookies and CSRF.
-- GitHub Pages: `.github/workflows/pages.yml` builds with `VITE_BASE_PATH=/clinicbook-platform/`; `404.html` and `spa-redirect.js` preserve deep links. Pages needs a separately hosted API URL and is not the recommended production path.
+- GitHub Pages: `.github/workflows/pages.yml` builds with `VITE_BASE_PATH=/clinicbook-platform/`, copies `index.html` to `404.html`, and writes `.nojekyll` to preserve deep links. Pages uses the Render API URL built into the workflow; third-party cookie blocking can affect cross-origin sessions.
 
 See the root [README.md](../../README.md), [free deployment guide](../../docs/deployment.md), and [API docs](../../docs/api.md).

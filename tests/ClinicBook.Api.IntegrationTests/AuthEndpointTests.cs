@@ -52,6 +52,7 @@ public sealed class AuthEndpointTests : IClassFixture<CustomWebApplicationFactor
         using var loginDoc = JsonDocument.Parse(await loginResponse.Content.ReadAsStringAsync());
         loginDoc.RootElement.GetProperty("requiresMfa").GetBoolean().Should().BeFalse();
         loginDoc.RootElement.GetProperty("user").GetProperty("email").GetString().Should().Be(email);
+        loginDoc.RootElement.GetProperty("csrfToken").GetString().Should().NotBeNullOrWhiteSpace();
 
         var meResponse = await client.GetAsync("/api/v1/auth/me");
         meResponse.StatusCode.Should().Be(HttpStatusCode.OK);
@@ -140,6 +141,11 @@ public sealed class AuthEndpointTests : IClassFixture<CustomWebApplicationFactor
         var rotatedRefreshCookie = ExtractCookieHeaderValue(refreshResponse, "cb_refresh");
         rotatedRefreshCookie.Should().NotBeNullOrWhiteSpace();
         rotatedRefreshCookie.Should().NotBe(originalRefreshCookie);
+
+        using var refreshDoc = JsonDocument.Parse(await refreshResponse.Content.ReadAsStringAsync());
+        var rotatedCsrf = refreshDoc.RootElement.GetProperty("csrfToken").GetString();
+        rotatedCsrf.Should().NotBeNullOrWhiteSpace();
+        rotatedCsrf.Should().NotBe(csrf);
 
         // Simulate token theft/reuse: present the previously issued (now rotated/revoked) refresh token again.
         using var reuseClient = _factory.CreateClient();

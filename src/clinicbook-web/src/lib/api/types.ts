@@ -35,6 +35,7 @@ export interface AuthResult {
   requiresMfa?: boolean;
   reason?: string;
   recoveryCodes?: string[];
+  csrfToken?: string;
 }
 
 export interface ClinicDto {

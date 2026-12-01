@@ -27,17 +27,19 @@ services:
       - key: Redis__Connection
         sync: false
 
-      # Set these to the final Render service URL. If the service name changes, update all three.
+      # Keep Jwt__Issuer set to the API origin. Update all URLs if the Render name changes.
       - key: Jwt__Issuer
         value: "https://clinicbook-platform.onrender.com"
       - key: Jwt__Audience
         value: clinicbook-api
-      - key: Cors__AllowedOrigins
+      - key: Cors__AllowedOrigins__0
         value: "https://clinicbook-platform.onrender.com"
+      - key: Cors__AllowedOrigins__1
+        value: "https://syed-muhammad-ali-raza.github.io/clinicbook-platform"
       - key: Stripe__SuccessUrl
-        value: "https://clinicbook-platform.onrender.com/booking/success?session={CHECKOUT_SESSION_ID}"
+        value: "https://syed-muhammad-ali-raza.github.io/clinicbook-platform/booking/success?session={CHECKOUT_SESSION_ID}"
       - key: Stripe__CancelUrl
-        value: "https://clinicbook-platform.onrender.com/booking/cancelled"
+        value: "https://syed-muhammad-ali-raza.github.io/clinicbook-platform/booking/cancelled"
 
       # Render generates secure random values; keep them stable for the life of the service.
       - key: Jwt__SigningKey
@@ -51,6 +53,9 @@ services:
         value: 14
       - key: AuthCookies__Secure
         value: true
+      # Required because the GitHub Pages SPA calls this API cross-site.
+      - key: AuthCookies__SameSite
+        value: None
       - key: AuthCookies__AccessTokenName
         value: cb_access
       - key: AuthCookies__RefreshTokenName

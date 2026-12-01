@@ -86,15 +86,14 @@ The production web image is built from `docker/Dockerfile.web`. For a single-con
 
 ## Free Full-Stack Deployment
 
-A free public deployment is configured in [`render.yaml`](render.yaml) and documented in [`docs/deployment.md`](docs/deployment.md):
+Two free deployment modes are supported, documented in [`docs/deployment.md`](docs/deployment.md):
 
-- **App:** Render free Docker web service (API + SPA + Hangfire on one origin)
-- **Database:** Neon free PostgreSQL
-- **Cache/locks:** Upstash free Redis
-- **Payments:** Stripe test mode
-- **URL:** `https://clinicbook-platform.onrender.com` (if the Render name is available)
+| Mode | Frontend | API |
+| --- | --- | --- |
+| GitHub Pages + API (default public setup) | `https://syed-muhammad-ali-raza.github.io/clinicbook-platform/` | `https://clinicbook-platform.onrender.com/api/v1` |
+| Single-origin Render | `https://clinicbook-platform.onrender.com/` | `https://clinicbook-platform.onrender.com/api/v1` |
 
-Create a Render Blueprint from this repository, fill the prompted secrets, and Render builds and deploys every push to `main`. EF Core migrations run on startup.
+Both use Neon free PostgreSQL, Upstash free Redis, and Stripe test mode. The API blueprint is in [`render.yaml`](render.yaml); the GitHub Pages workflow is in [`.github/workflows/pages.yml`](.github/workflows/pages.yml). Enable **GitHub Pages → Source: GitHub Actions** in repository settings for the first mode. EF Core migrations run on Render startup.
 
 ## Local Development (without Docker for API)
 
@@ -156,13 +155,14 @@ Test projects:
 - OpenAPI spec: `/swagger/v1/swagger.json`
 - Health: `/health/live`, `/health/ready`
 - Web client source: [`src/clinicbook-web`](src/clinicbook-web/README.md)
-- Public app: `https://clinicbook-platform.onrender.com`
+- Public app (GitHub Pages): `https://syed-muhammad-ali-raza.github.io/clinicbook-platform/`
+- Public app (same-origin Render): `https://clinicbook-platform.onrender.com/`
 - Free deployment guide: [`docs/deployment.md`](docs/deployment.md)
 
 
 ## Security Summary
 
-- HttpOnly, Secure, SameSite cookies for tokens (no localStorage) – implemented
+- HttpOnly, Secure, SameSite cookies for tokens (no localStorage; `None` required for the GitHub Pages split deployment) – implemented
 - Deny-by-default authorization, RBAC/resource checks and IDOR protection – implemented
 - Strict validation, parameterized queries, secure headers, rate limiting – implemented
 - AES-GCM encrypted notes/attachments, signed download URLs, and audit logging

@@ -14,6 +14,10 @@ public interface IAuthCookieManager
     /// <summary>Gets the CSRF token from cookies, if present.</summary>
     string? GetCsrfCookieToken();
 
+    /// <summary>Gets the existing CSRF cookie token or creates one for cross-origin clients.</summary>
+    /// <returns>The CSRF token to send in the header.</returns>
+    string EnsureCsrfCookieToken();
+
     /// <summary>Sets authentication cookies for a successful login/refresh.</summary>
     /// <param name="accessToken">JWT access token.</param>
     /// <param name="accessTokenExpiresAtUtc">Access token expiry.</param>

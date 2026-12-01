@@ -1,4 +1,5 @@
 using System.Net;
+using ClinicBook.Api.Configuration;
 using Microsoft.Extensions.Primitives;
 
 namespace ClinicBook.Api.Middleware;
@@ -79,7 +80,7 @@ public sealed class CsrfProtectionMiddleware
             return false;
         }
 
-        var allowedOrigins = _configuration.GetSection("Cors:AllowedOrigins").Get<string[]>() ?? [];
+        var allowedOrigins = CorsOrigins.Read(_configuration);
         if (allowedOrigins.Any(o => string.Equals(o.TrimEnd('/'), uri.GetLeftPart(UriPartial.Authority), StringComparison.OrdinalIgnoreCase)))
         {
             return true;
