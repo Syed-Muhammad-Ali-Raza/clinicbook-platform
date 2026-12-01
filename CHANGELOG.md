@@ -8,7 +8,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Added
-- GitHub Pages frontend deployment with SPA deep-link fallback, absolute Render API build defaults, and automatic deployment from `main`.
+- GitHub Pages frontend deployment with SPA deep-link fallback, absolute Render API build defaults, automatic Pages enablement, and automatic deployment from `main`.
 - Cross-origin API support for the GitHub Pages SPA: configurable cookie SameSite mode, explicit CORS/CSRF origin allow-listing, and CSRF/token rotation values returned in auth JSON responses.
 - Free full-stack deployment blueprint for Render, Neon Postgres, and Upstash Redis in `render.yaml` and `docs/deployment.md`.
 - Single-origin production image that builds the Vite SPA into `docker/Dockerfile.api` and serves SPA routes from ASP.NET Core with an HTML-specific content security policy.

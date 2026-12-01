@@ -93,7 +93,7 @@ Two free deployment modes are supported, documented in [`docs/deployment.md`](do
 | GitHub Pages + API (default public setup) | `https://syed-muhammad-ali-raza.github.io/clinicbook-platform/` | `https://clinicbook-platform.onrender.com/api/v1` |
 | Single-origin Render | `https://clinicbook-platform.onrender.com/` | `https://clinicbook-platform.onrender.com/api/v1` |
 
-Both use Neon free PostgreSQL, Upstash free Redis, and Stripe test mode. The API blueprint is in [`render.yaml`](render.yaml); the GitHub Pages workflow is in [`.github/workflows/pages.yml`](.github/workflows/pages.yml). Enable **GitHub Pages → Source: GitHub Actions** in repository settings for the first mode. EF Core migrations run on Render startup.
+Both use Neon free PostgreSQL, Upstash free Redis, and Stripe test mode. The API blueprint is in [`render.yaml`](render.yaml); the GitHub Pages workflow is in [`.github/workflows/pages.yml`](.github/workflows/pages.yml) and attempts to enable Pages automatically. EF Core migrations run on Render startup.
 
 ## Local Development (without Docker for API)
 

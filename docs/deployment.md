@@ -72,10 +72,9 @@ EF Core migrations run on startup because `render.yaml` sets `Database__ApplyMig
 
 ## 3. Enable and deploy GitHub Pages
 
-1. In the GitHub repository, open **Settings → Pages**.
-2. Set **Build and deployment → Source** to **GitHub Actions**.
-3. Push to `main` or run the **Deploy Pages** workflow manually.
-4. The workflow builds the SPA with:
+1. Push to `main` or run the **Deploy Pages** workflow manually. The workflow calls `actions/configure-pages` with `enablement: true` and attempts to enable Pages itself.
+2. If the workflow reports that Pages is disabled and the token cannot enable it, open **Settings → Pages** and set **Build and deployment → Source** to **GitHub Actions**, then rerun the workflow.
+3. The workflow builds the SPA with:
 
    ```text
    VITE_BASE_PATH=/clinicbook-platform/
@@ -85,7 +84,7 @@ EF Core migrations run on startup because `render.yaml` sets `Database__ApplyMig
 
    Repository variables with the same names override these defaults if you use a different API URL.
 
-5. The published frontend URL is:
+4. The published frontend URL is:
 
    ```text
    https://syed-muhammad-ali-raza.github.io/clinicbook-platform/
