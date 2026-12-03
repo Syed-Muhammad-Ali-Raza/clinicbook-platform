@@ -62,6 +62,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 - Cross-origin CSRF initialization no longer depends on JavaScript reading an API-domain cookie; the SPA caches the token returned by the API.
+- GitHub Pages builds now derive the Content Security Policy `connect-src` allow-list from the configured API/SignalR URLs, so SPA API calls are no longer blocked.
 - CORS origins now parse both indexed configuration keys and comma-separated values consistently for CORS middleware and CSRF origin checks.
 - Guarded SMS log argument evaluation and suppressed the `LoggerMessage` analyzer warning so `CA1873` no longer fails the Release/CD build.
 - Outbox event resolution is restricted to known domain event types in the Domain assembly, so a tampered outbox row cannot load arbitrary assemblies.
