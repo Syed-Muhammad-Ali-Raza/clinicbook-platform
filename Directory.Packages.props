@@ -66,6 +66,6 @@
     <PackageVersion Include="Testcontainers.PostgreSql" Version="3.10.0" />
     <PackageVersion Include="Testcontainers.Redis" Version="3.10.0" />
     <PackageVersion Include="Respawn" Version="6.2.1" />
-    <PackageVersion Include="System.Text.Json" Version="9.0.23" />
+    <PackageVersion Include="System.Text.Json" Version="11.0.0" />
   </ItemGroup>
 </Project>
